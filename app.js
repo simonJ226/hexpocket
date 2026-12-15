@@ -4,15 +4,13 @@
 const DD='https://ddragon.leagueoflegends.com/cdn/';
 const CD='https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/';
 const RAR=[
-  {k:'Commune',c:'#a4adbd',ess:5,craft:40,p:40},
-  {k:'Peu commune',c:'#d6a46b',ess:10,craft:100,p:52},
-  {k:'Épique',c:'#8fd3ff',ess:25,craft:250,p:64},
-  {k:'Légendaire',c:'#d9a8ff',ess:80,craft:800,p:76},
-  {k:'Mythique',c:'#5ff3e6',ess:200,craft:2000,p:86},
-  {k:'Ultime',c:'#ffd35e',ess:500,craft:5000,p:95}
+  {k:'Commune',c:'#b4bccb',ess:5,craft:40,p:40,sym:'●'},
+  {k:'Peu commune',c:'#e0a870',ess:10,craft:100,p:52,sym:'◆'},
+  {k:'Épique',c:'#7cc8ff',ess:25,craft:250,p:64,sym:'★'},
+  {k:'Légendaire',c:'#d79bff',ess:80,craft:800,p:76,sym:'✦'},
+  {k:'Mythique',c:'#5ff3e6',ess:200,craft:2000,p:86,sym:'❖'},
+  {k:'Ultime',c:'#ffd35e',ess:500,craft:5000,p:95,sym:'✷'}
 ];
-const SIGN={'Demacia':'Lux','Noxus':'Darius','Ionia':'Ahri','Piltover & Zaun':'Jinx','Freljord':'Ashe','Shurima':'Azir','Targon':'Leona','Bilgewater':'MissFortune','Îles obscures':'Thresh','Ixtal':'Qiyana','Bandle':'Teemo','Néant':'Kaisa','Runeterra':'Aatrox'};
-const RCOL={'Demacia':'#d9c38a','Noxus':'#e84057','Ionia':'#f08bb0','Piltover & Zaun':'#0ac8b9','Freljord':'#9fd8ff','Shurima':'#f0b84a','Targon':'#b9a6ff','Bilgewater':'#3fb3a6','Îles obscures':'#4fe3a0','Ixtal':'#7bd96a','Bandle':'#ffb35e','Néant':'#c06bff','Runeterra':'#c89b3c'};
 const TIERS=[
   {n:'Fer',a:'#4b4040',b:'#a89488'},{n:'Bronze',a:'#6b3f22',b:'#e0a070'},{n:'Argent',a:'#56677d',b:'#e3ebf5'},
   {n:'Or',a:'#8a6216',b:'#ffe08a'},{n:'Platine',a:'#1d6e68',b:'#9ff5e8'},{n:'Émeraude',a:'#0c6a3e',b:'#6ff0a8'},
@@ -23,11 +21,43 @@ const DIV=['IV','III','II','I'];
 const LANES=['TOP','JUNGLE','MID','ADC','SUPPORT'];
 const TAGL={Fighter:[0,1],Tank:[0,1,4],Mage:[2,4],Assassin:[2,1],Marksman:[3],Support:[4]};
 const TAGFR={Fighter:'Combattant',Tank:'Tank',Mage:'Mage',Assassin:'Assassin',Marksman:'Tireur',Support:'Support'};
-const MAXE=10,EREG=6*60e3,MAXT=5,TREG=10*60e3;
-const FOES=['TeemoMain2009','Gank Pas Stp','FF à 15','Mid ou Feed','Wardless Wonder','Flash sur D','Jungle Diff','Baron Throw','Smite Volé','Yasuo 0/10','Le Roi du Lag','Inting Ezreal','Ping Manquant','Support Payé','Tilted Tower','Pas de Ward','Dragon Âme Feu','Nexus Fragile','Pentakill Rêvé','Ganker Fou'];
+const PHM={Assassin:[1.18,1.05,.88],Fighter:[1.1,1.05,.95],Mage:[.98,1.15,1.02],Marksman:[.84,1,1.25],Tank:[.95,1,1.12],Support:[1.02,1.02,1.05]};
+const PHN=['Phase de lane','Mid game','Late game','Fin de partie','Mort subite'];
+const PHT=['5:00','15:00','25:00','35:00','45:00'];
+const MAXT=5,TREG=10*60e3,PITY=10,EREG=6*60e3;
+const FOES=['TeemoMain2009','Gank Pas Stp','FF à 15','Mid ou Feed','Wardless Wonder','Flash sur D','Jungle Diff','Baron Throw','Smite Volé','Le Roi du Lag','Ping Manquant','Support Payé','Tilted Tower','Pas de Ward','Âme Infernale','Nexus Fragile','Pentakill Rêvé','Ganker Fou','Roam Toujours','Farm Simulator'];
+
+/* ================= PARTENAIRES ================= */
+const PART={
+ hexi:{bonus:'Essence',desc:l=>`+${l*2} % d'Essence bleue sur chaque carte`,unlock:'Ouvre 3 boosters',ok:()=>st.stats.open>=3},
+ braise:{bonus:'Chance',desc:l=>`+${(l*.6).toFixed(1)} % de chance d'améliorer la rareté de la carte garantie`,unlock:'Atteins Bronze IV en Arène',ok:()=>st.rank.peak>=4},
+ givre:{bonus:'Arène',desc:l=>`+${l} % de puissance d'équipe en Arène et tickets ${l*2} % plus rapides`,unlock:'Atteins Or IV en Arène',ok:()=>st.rank.peak>=12}
+};
+// quêtes de partenaire : débloquées une à une, selon le niveau du partenaire
+const PQ={
+ hexi:[{lv:1,txt:'Ouvre 5 boosters',k:'open',n:5},{lv:2,txt:'Obtiens 15 nouvelles cartes',k:'news',n:15},{lv:4,txt:"Fabrique 1 carte à l'Atelier",k:'craft',n:1},{lv:6,txt:'Ouvre 30 boosters',k:'open',n:30},{lv:9,txt:'Obtiens 3 cartes Légendaires ou mieux',k:'leg',n:3},{lv:12,txt:'Obtiens 100 nouvelles cartes',k:'news',n:100},{lv:16,txt:'Obtiens une carte Mythique',k:'myth',n:1},{lv:20,txt:'Ouvre 150 boosters',k:'open',n:150}],
+ braise:[{lv:1,txt:'Obtiens 1 carte Légendaire ou mieux',k:'leg',n:1},{lv:3,txt:'Ouvre 10 boosters',k:'open',n:10},{lv:5,txt:'Devine 3 champions',k:'guess',n:3},{lv:8,txt:'Obtiens 2 cartes Mythiques',k:'myth',n:2},{lv:12,txt:'Obtiens 50 nouvelles cartes',k:'news',n:50},{lv:16,txt:'Obtiens 5 cartes Légendaires ou mieux',k:'leg',n:5},{lv:20,txt:'Obtiens 4 cartes Mythiques',k:'myth',n:4}],
+ givre:[{lv:1,txt:'Gagne 3 matchs classés',k:'wins',n:3},{lv:3,txt:'Utilise 2 Ultimes en Arène',k:'ult',n:2},{lv:5,txt:'Remporte 3 Dragons',k:'drake',n:3},{lv:8,txt:'Joue 15 matchs classés',k:'games',n:15},{lv:12,txt:'Gagne 20 matchs classés',k:'wins',n:20},{lv:16,txt:'Utilise 10 Ultimes',k:'ult',n:10},{lv:20,txt:'Gagne 50 matchs classés',k:'wins',n:50}]
+};
+const PLMAX=20;
+const xpNeed=l=>40+l*30;
+function plevel(xp){let l=1;while(l<PLMAX&&xp>=xpNeed(l)){xp-=xpNeed(l);l++}return {l,xp,need:l<PLMAX?xpNeed(l):0}}
+const act=()=>st.partner.active;
+const lvOf=k=>plevel(st.partner.xp[k]||0).l;
+const alv=()=>act()?lvOf(act()):0;
+const bonusOf=k=>act()===k?alv():0;
+const maxE=()=>10+Math.floor(alv()/5);
+const tReg=()=>TREG*(1-bonusOf('givre')*.02);
+function addXP(n){const a=act();if(!a)return;const before=lvOf(a);st.partner.xp[a]=(st.partner.xp[a]||0)+n;const after=lvOf(a);if(after>before){const sk=ART.SKINS.find(s=>s.lv===after),q=PQ[a].find(q=>q.lv===after);toast(`${ART.SP[a].name} passe niveau ${after} !${sk?` Skin « ${sk.n} » débloqué.`:''}${q?' Nouvelle quête !':''}`);sfx('level')}}
+function checkUnlocks(){for(const k in PART){if(!st.partner.un[k]&&PART[k].ok()){st.partner.un[k]=1;pqInit(k);if(!st.partner.active)st.partner.active=k;PEND.push(k)}}}
+const PEND=[];
+function flushUnlocks(){if(!PEND.length||$('modal').classList.contains('on')||($('reveal')&&$('reveal').classList.contains('on'))||(MATCH&&MATCH.stage!=='end'))return;partnerUnlocked(PEND.shift())}
+function pqInit(k){if(!st.partner.q[k])st.partner.q[k]={i:0,base:st.stats[PQ[k][0].k]||0}}
+function pqCur(k){const s=st.partner.q[k];if(!s)return null;const q=PQ[k][s.i];if(!q)return {done:true};const locked=lvOf(k)<q.lv;const p=Math.max(0,(st.stats[q.k]||0)-s.base);return {q,locked,p:Math.min(p,q.n),ok:!locked&&p>=q.n,i:s.i}}
+function pqClaim(k){const c=pqCur(k);if(!c||!c.ok)return;const s=st.partner.q[k];s.i++;const nq=PQ[k][s.i];s.base=nq?(st.stats[nq.k]||0):0;st.ess+=150;st.bonus+=1;const a=st.partner.active;st.partner.active=k;addXP(100);st.partner.active=a;save()}
+const pqReady=()=>Object.keys(PQ).some(k=>st.partner.un[k]&&(pqCur(k)||{}).ok);
 
 /* ================= MISSIONS ================= */
-// t: card | region(r,n) | wins(n) | open(n) | tier(k,n) | line(l,n) | guess(n) | total(n)
 const MIS=[
  [{t:'card',name:'Garen sanguin'},{t:'region',r:'Demacia',n:8},{t:'open',n:5}],
  [{t:'card',name:'PROJET : Zed'},{t:'region',r:'Ionia',n:15},{t:'wins',n:5}],
@@ -41,24 +71,23 @@ const MIS=[
  [{t:'card',name:"Jinx fracturée d'Arcane"},{t:'total',n:1000},{t:'wins',n:200}]
 ];
 const DAILY=[
- {id:'o3',txt:'Ouvre 3 boosters',k:'open',n:3},
- {id:'o6',txt:'Ouvre 6 boosters',k:'open',n:6},
- {id:'w1',txt:'Gagne 1 match classé',k:'win',n:1},
- {id:'w3',txt:'Gagne 3 matchs classés',k:'win',n:3},
- {id:'p3',txt:'Joue 3 matchs classés',k:'play',n:3},
- {id:'n2',txt:'Obtiens 2 nouvelles cartes',k:'new',n:2},
- {id:'n5',txt:'Obtiens 5 nouvelles cartes',k:'new',n:5},
- {id:'g2',txt:'Devine 2 champions',k:'guess',n:2},
- {id:'e1',txt:'Obtiens une carte Épique ou mieux',k:'epic',n:1},
- {id:'c1',txt:'Fabrique une carte à l\'Atelier',k:'craft',n:1}
+ {id:'o3',txt:'Ouvre 3 boosters',k:'open',n:3},{id:'o6',txt:'Ouvre 6 boosters',k:'open',n:6},
+ {id:'w1',txt:'Gagne 1 match classé',k:'win',n:1},{id:'w3',txt:'Gagne 3 matchs classés',k:'win',n:3},
+ {id:'p3',txt:'Joue 3 matchs classés',k:'play',n:3},{id:'n2',txt:'Obtiens 2 nouvelles cartes',k:'new',n:2},
+ {id:'n5',txt:'Obtiens 5 nouvelles cartes',k:'new',n:5},{id:'g2',txt:'Devine 2 champions',k:'guess',n:2},
+ {id:'e1',txt:'Obtiens une carte Épique ou mieux',k:'epic',n:1},{id:'c1',txt:"Fabrique une carte à l'Atelier",k:'craft',n:1},
+ {id:'d1',txt:'Remporte un Dragon en Arène',k:'drake',n:1},{id:'u1',txt:'Utilise une Ultime en Arène',k:'ult',n:1}
 ];
 
 /* ================= ÉTAT ================= */
-let D,CARDS=[],BYID={},CH=[],REG=[],LINES={},BYREG=[],BYLINE={},V='';
+let CARDS=[],BYID={},CH=[],REG=[],LINES={},BYREG=[],BYLINE={},V='';
 const KEY='hexpocket_save_v1';
-const fresh=()=>({ess:300,en:MAXE,enT:Date.now(),bonus:3,tk:MAXT,tkT:Date.now(),own:{},set:0,stats:{open:0,wins:0,games:0,guess:0,craft:0},rank:{s:0,lp:0,peak:0,streak:0},team:[0,0,0,0,0],claimed:{},daily:{},guess:{},seen:false});
+const fresh=()=>({ess:300,en:10,enT:Date.now(),bonus:3,tk:MAXT,tkT:Date.now(),own:{},set:0,pity:0,mute:false,
+  stats:{open:0,wins:0,games:0,guess:0,craft:0,news:0,leg:0,myth:0,ult:0,drake:0},rank:{s:0,lp:0,peak:0,streak:0},team:[0,0,0,0,0],
+  claimed:{},daily:{},guess:{},seen:false,gift:'',partner:{active:'',un:{},xp:{},skin:{},q:{}}});
 let st=fresh();
-try{const x=JSON.parse(localStorage.getItem(KEY));if(x)st={...fresh(),...x,stats:{...fresh().stats,...(x.stats||{})},rank:{...fresh().rank,...(x.rank||{})}}}catch(e){}
+function load(x){const f=fresh();return {...f,...x,stats:{...f.stats,...(x.stats||{})},rank:{...f.rank,...(x.rank||{})},partner:{...f.partner,...(x.partner||{}),q:{...((x.partner||{}).q||{})}}}}
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)st=load(x)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 /* ================= OUTILS ================= */
@@ -67,53 +96,87 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=n=>Math.round(n).toLocaleString('fr-FR');
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const hash=n=>{let x=(n*2654435761)>>>0;x^=x>>>15;return x};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const champ=c=>CH[c.ch];
 const region=c=>REG[champ(c).r];
+const cls=c=>champ(c).tags[0];
 const img=c=>c.fb?CD+c.fb:`${DD}img/champion/loading/${champ(c).dd}_${c.num}.jpg`;
 const splash=c=>`${DD}img/champion/splash/${champ(c).dd}_${c.num}.jpg`;
 const square=dd=>`${DD}${V}/img/champion/${dd}.png`;
 const power=c=>RAR[c.t].p+hash(c.id)%9;
 const owned=c=>st.own[c.id]||0;
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)}
-
-function regen(){
-  const now=Date.now();
-  if(st.en>=MAXE)st.enT=now;else{const g=Math.floor((now-st.enT)/EREG);if(g>0){st.en=Math.min(MAXE,st.en+g);st.enT+=g*EREG;if(st.en>=MAXE)st.enT=now}}
-  if(st.tk>=MAXT)st.tkT=now;else{const g=Math.floor((now-st.tkT)/TREG);if(g>0){st.tk=Math.min(MAXT,st.tk+g);st.tkT+=g*TREG;if(st.tk>=MAXT)st.tkT=now}}
-}
-const energy=()=>st.en+st.bonus;
-function useEnergy(){if(st.bonus>0)st.bonus--;else{if(st.en===MAXE)st.enT=Date.now();st.en--}}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),3000)}
 const mmss=ms=>`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
 
+/* ================= SON (synthé WebAudio, aucun fichier) ================= */
+let AC=null;
+function sfx(k){
+  if(st.mute)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){return}
+  const t=AC.currentTime,o=(f,d,type='sine',v=.12,at=0,f2)=>{const os=AC.createOscillator(),g=AC.createGain();os.type=type;os.frequency.setValueAtTime(f,t+at);if(f2)os.frequency.exponentialRampToValueAtTime(f2,t+at+d);g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(v,t+at+.01);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);os.connect(g).connect(AC.destination);os.start(t+at);os.stop(t+at+d+.02)};
+  const noise=(d,v=.15,at=0,hp=1200)=>{const b=AC.createBuffer(1,Math.floor(AC.sampleRate*d),AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start(t+at)};
+  ({tear:()=>{noise(.35,.25,0,900);o(180,.3,'triangle',.08,0,90)},
+    flip:()=>{noise(.08,.12,0,2500);o(520,.08,'triangle',.05)},
+    r2:()=>{o(660,.25,'sine',.1);o(990,.3,'sine',.07,.06)},
+    r3:()=>{[523,659,784,1047].forEach((f,i)=>o(f,.4,'triangle',.09,i*.07))},
+    r4:()=>{[392,523,659,784,1047,1319].forEach((f,i)=>o(f,.5,'triangle',.09,i*.06));noise(.6,.06,.1,4000)},
+    r5:()=>{[262,330,392,523,659,784,1047,1319,1568].forEach((f,i)=>o(f,.7,'sawtooth',.05,i*.05));o(65,1.2,'sine',.25,0,40);noise(1,.08,.2,5000)},
+    hum:()=>{o(110,.7,'sine',.09,0,150)},
+    hit:()=>{noise(.12,.15,0,600);o(140,.15,'square',.05,0,70)},
+    win:()=>{[523,659,784,1047].forEach((f,i)=>o(f,.35,'triangle',.1,i*.12));o(1047,.8,'sine',.08,.5)},
+    lose:()=>{[392,330,262].forEach((f,i)=>o(f,.4,'triangle',.08,i*.18))},
+    click:()=>o(800,.05,'square',.03),
+    level:()=>{[659,880,1175].forEach((f,i)=>o(f,.3,'sine',.1,i*.09))},
+    ult:()=>{o(80,.8,'sawtooth',.1,0,400);noise(.5,.1,.1,2000)}}[k]||(()=>{}))();
+}
+
+/* ================= PARTICULES ================= */
+function burst(x,y,color,n=24,spread=160){
+  if(reduced())return;
+  const box=document.createElement('div');box.className='fx';box.style.left=x+'px';box.style.top=y+'px';
+  for(let i=0;i<n;i++){const s=document.createElement('i');const a=Math.random()*Math.PI*2,d=spread*(.4+Math.random()*.8);s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');s.style.background=Math.random()<.3?'#fff':color;s.style.animationDelay=Math.random()*.1+'s';const z=3+Math.random()*6;s.style.width=s.style.height=z+'px';box.appendChild(s)}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),1300);
+}
+function floatTxt(el,txt,color){
+  if(!el)return;const b=el.getBoundingClientRect(),s=document.createElement('div');s.className='ftxt';s.textContent=txt;s.style.color=color;s.style.left=(b.left+b.width/2)+'px';s.style.top=b.top+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),1100);
+}
+
+/* ================= ÉNERGIE ================= */
+function regen(){
+  const now=Date.now(),M=maxE();
+  if(st.en>=M)st.enT=now;else{const g=Math.floor((now-st.enT)/EREG);if(g>0){st.en=Math.min(M,st.en+g);st.enT+=g*EREG;if(st.en>=M)st.enT=now}}
+  const TR=tReg();
+  if(st.tk>=MAXT)st.tkT=now;else{const g=Math.floor((now-st.tkT)/TR);if(g>0){st.tk=Math.min(MAXT,st.tk+g);st.tkT+=g*TR;if(st.tk>=MAXT)st.tkT=now}}
+}
+const energy=()=>st.en+st.bonus;
+function useEnergy(){if(st.bonus>0)st.bonus--;else{if(st.en>=maxE())st.enT=Date.now();st.en--}}
+
 /* ================= RANG ================= */
-function tierOf(s){return s<28?Math.floor(s/4):s-21}
-function rankLabel(s){return s<28?`${TIERS[tierOf(s)].n} ${DIV[s%4]}`:TIERS[tierOf(s)].n}
-function needLP(s){return s<28?100:s<30?200:Infinity}
-function emblem(ti,big){
-  const T=TIERS[ti],id='em'+ti+(big?'b':'')+Math.random().toString(36).slice(2,6);
-  const wings=Math.min(ti,6);
-  let w='';for(let i=0;i<wings;i++){const y=34+i*7,x=8-i*1.2;w+=`<path d="M${50-24} ${y} L${x} ${y-10+i} L${50-22} ${y+8}Z" fill="url(#${id})" opacity=".85"/><path d="M${50+24} ${y} L${100-x} ${y-10+i} L${50+22} ${y+8}Z" fill="url(#${id})" opacity=".85"/>`}
+const tierOf=s=>s<28?Math.floor(s/4):s-21;
+const rankLabel=s=>s<28?`${TIERS[tierOf(s)].n} ${DIV[s%4]}`:TIERS[tierOf(s)].n;
+const needLP=s=>s<28?100:s<30?200:Infinity;
+let eid=0;
+function emblem(ti){
+  const T=TIERS[ti],id='em'+(++eid);
+  const wings=Math.min(ti,6);let w='';
+  for(let i=0;i<wings;i++){const y=34+i*7,x=8-i*1.2;w+=`<path d="M26 ${y} L${x} ${y-10+i} L28 ${y+8}Z" fill="url(#${id})" opacity=".85"/><path d="M74 ${y} L${100-x} ${y-10+i} L72 ${y+8}Z" fill="url(#${id})" opacity=".85"/>`}
   const crown=ti>=7?`<path d="M34 16 L40 6 L46 14 L50 3 L54 14 L60 6 L66 16Z" fill="url(#${id})"/>`:'';
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.b}"/><stop offset="1" stop-color="${T.a}"/></linearGradient></defs>${w}${crown}<path d="M50 12 L76 26 L76 58 L50 88 L24 58 L24 26Z" fill="url(#${id})" stroke="#0008" stroke-width="2"/><path d="M50 22 L68 32 L68 56 L50 77 L32 56 L32 32Z" fill="#0a1426" opacity=".85"/><path d="M50 32 L60 44 L50 64 L40 44Z" fill="${T.b}"/></svg>`;
 }
 
 /* ================= MISSIONS : PROGRESSION ================= */
-function cntRegion(r){const ri=REG.indexOf(r);return BYREG[ri].filter(owned).length}
+const cntRegion=r=>BYREG[REG.indexOf(r)].filter(owned).length;
 function cntTier(k){let n=0;for(const c of CARDS)if(c.t>=k&&owned(c))n++;return n}
 function cntLine(name){const id=Object.keys(LINES).find(k=>LINES[k]===name);return (BYLINE[id]||[]).filter(owned).length}
 function cntTotal(){let n=0;for(const k in st.own)if(st.own[k])n++;return n}
 function misProg(m){
   switch(m.t){
     case 'card':{const c=CARDS.find(x=>x.name===m.name);return [c&&owned(c)?1:0,1]}
-    case 'region':return [cntRegion(m.r),m.n];
-    case 'wins':return [st.stats.wins,m.n];
-    case 'open':return [st.stats.open,m.n];
-    case 'tier':return [cntTier(m.k),m.n];
-    case 'line':return [cntLine(m.l),m.n];
-    case 'guess':return [st.stats.guess,m.n];
-    case 'total':return [cntTotal(),m.n];
+    case 'region':return [cntRegion(m.r),m.n];case 'wins':return [st.stats.wins,m.n];case 'open':return [st.stats.open,m.n];
+    case 'tier':return [cntTier(m.k),m.n];case 'line':return [cntLine(m.l),m.n];case 'guess':return [st.stats.guess,m.n];case 'total':return [cntTotal(),m.n];
   }
 }
 function misText(m){
@@ -131,159 +194,188 @@ function misText(m){
 const misDone=m=>{const [a,b]=misProg(m);return a>=b};
 const tierDone=ti=>MIS[ti].every(misDone);
 const misReward=ti=>150*(ti+1);
-function unclaimed(){const ti=tierOf(st.rank.s);let n=0;for(let t=0;t<=ti;t++)MIS[t].forEach((m,i)=>{if(misDone(m)&&!st.claimed[t+'-'+i])n++});
-  const d=dailyState();d.ids.forEach(id=>{const q=DAILY.find(x=>x.id===id);if((d.prog[q.k]||0)>=q.n&&!d.claimed[id])n++});return n}
 function dailyState(){
   const day=today();
   if(st.daily.day!==day){let h=hash(+day.replace(/-/g,''));const pool=[...DAILY],ids=[];while(ids.length<3){const q=pool.splice(h%pool.length,1)[0];if(!ids.some(i=>DAILY.find(x=>x.id===i).k===q.k))ids.push(q.id);h=hash(h+7)}st.daily={day,ids,prog:{},claimed:{}}}
   return st.daily;
 }
 function bump(k,n=1){const d=dailyState();d.prog[k]=(d.prog[k]||0)+n}
+function unclaimed(){const ti=tierOf(st.rank.s);let n=0;for(let t=0;t<=ti;t++)MIS[t].forEach((m,i)=>{if(misDone(m)&&!st.claimed[t+'-'+i])n++});
+  const d=dailyState();d.ids.forEach(id=>{const q=DAILY.find(x=>x.id===id);if((d.prog[q.k]||0)>=q.n&&!d.claimed[id])n++});return n}
 
-/* ================= CARTES (HTML) ================= */
+/* ================= CARTES ================= */
 function cardHTML(c,o={}){
-  const n=owned(c),ghost=o.ghost&&!n;
-  return `<div class="card t${c.t}${ghost?' ghost':''}${o.cls?' '+o.cls:''}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}, ${RAR[c.t].k}">
-  <div class="in"><img src="${img(c)}" alt="" loading="${o.eager?'eager':'lazy'}" decoding="async" onerror="this.style.opacity=0">
-  ${o.pw?`<span class="pw">⚔ ${power(c)}</span>`:''}${o.qty&&n>1?`<span class="qty">×${n}</span>`:''}
-  <div class="cbar"><b>${ghost?'???':esc(c.name)}</b><span>${esc(champ(c).name)} · ${esc(region(c))}</span></div></div><i class="gem"></i></div>`;
+  const n=owned(c),ghost=o.ghost&&!n,ch=champ(c),r=region(c);
+  return `<div class="card t${c.t}${ghost?' ghost':''}${o.live?' live':''}${o.cls?' '+o.cls:''}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}, ${RAR[c.t].k}">
+  <div class="in"><img class="art" src="${img(c)}" alt="" loading="${o.eager?'eager':'lazy'}" decoding="async" onerror="this.style.opacity=0">
+  <div class="foil"></div><div class="glare"></div>
+  <span class="pw">${power(c)}</span><span class="rc">${ART.crest(r)}</span>
+  ${o.qty&&n>1?`<span class="qty">×${n}</span>`:''}
+  <div class="plate"><img src="${square(ch.dd)}" alt="" loading="lazy"><div><b>${ghost?'???':esc(c.name)}</b><span>${esc(ch.name)} · ${TAGFR[ch.tags[0]]||''}</span></div></div></div>
+  <i class="gem" title="${RAR[c.t].k}">${RAR[c.t].sym}</i></div>`;
 }
 function tilt(el){
   if(!el)return;
-  el.addEventListener('pointermove',e=>{const b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;el.style.setProperty('--mx',x*100+'%');el.style.setProperty('--my',y*100+'%');el.style.setProperty('--ry',(x-.5)*20+'deg');el.style.setProperty('--rx',(.5-y)*20+'deg')});
-  el.addEventListener('pointerleave',()=>{el.style.setProperty('--rx','0deg');el.style.setProperty('--ry','0deg')});
+  el.addEventListener('pointermove',e=>{const b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;el.style.setProperty('--mx',x*100+'%');el.style.setProperty('--my',y*100+'%');el.style.setProperty('--ry',(x-.5)*24+'deg');el.style.setProperty('--rx',(.5-y)*24+'deg');el.classList.add('hov')});
+  el.addEventListener('pointerleave',()=>{el.style.setProperty('--rx','0deg');el.style.setProperty('--ry','0deg');el.classList.remove('hov')});
 }
-function openModal(html){$('mbox').innerHTML=`<button class="mclose ghost" id="mclose" aria-label="Fermer">✕</button>`+html;$('modal').classList.add('on');$('mclose').onclick=closeModal}
+function openModal(html,wide){$('mbox').className='mbox'+(wide?' wide':'');$('mbox').innerHTML=`<button class="mclose ghost" id="mclose" aria-label="Fermer">✕</button>`+html;$('modal').classList.add('on');$('mclose').onclick=closeModal}
 function closeModal(){$('modal').classList.remove('on');$('mbox').innerHTML=''}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 
 function showCard(id){
   const c=BYID[id],n=owned(c),R=RAR[c.t],ch=champ(c);
   const lines=c.lines.map(l=>LINES[l]).filter(Boolean);
-  openModal(`<div class="detail"><div>${cardHTML(c,{eager:1,cls:'big'})}</div><div>
-    <span class="badge" style="background:${R.c}">${R.k}</span>
+  openModal(`<div class="detail"><div>${cardHTML(c,{eager:1,live:1})}</div><div>
+    <span class="badge" style="background:${R.c}">${R.sym} ${R.k}</span>
     <h2 style="margin-top:10px">${esc(c.name)}</h2>
     <p class="mute">${esc(ch.name)}, ${esc(ch.title)}</p>
-    <dl><dt>Extension</dt><dd>${esc(region(c))}</dd><dt>Rôle</dt><dd>${ch.tags.map(t=>TAGFR[t]||t).join(' · ')}</dd><dt>Postes</dt><dd>${lanesOf(c).map(i=>LANES[i]).join(' · ')}</dd><dt>Puissance</dt><dd>⚔ ${power(c)}</dd>${lines.length?`<dt>Ligne</dt><dd>${lines.map(esc).join(', ')}</dd>`:''}<dt>Possédée</dt><dd>${n?'×'+n:'Non'}</dd><dt>Valeur</dt><dd><span class="ess"></span> ${R.ess}</dd></dl>
+    <dl><dt>Extension</dt><dd class="row" style="gap:6px"><span class="ic">${ART.crest(region(c))}</span>${esc(region(c))}</dd><dt>Classe</dt><dd>${ch.tags.map(t=>TAGFR[t]||t).join(' · ')}</dd><dt>Postes</dt><dd>${lanesOf(c).map(i=>LANES[i]).join(' · ')}</dd><dt>Puissance</dt><dd>${power(c)} <span class="mute small">· tôt ×${PHM[cls(c)][0]} · milieu ×${PHM[cls(c)][1]} · tard ×${PHM[cls(c)][2]}</span></dd>${c.t>=3?`<dt>Ultime</dt><dd>×${c.t>=4?'2,2':'1,8'} sur sa voie, une fois par match</dd>`:''}${lines.length?`<dt>Ligne</dt><dd>${lines.map(esc).join(', ')}</dd>`:''}<dt>Possédée</dt><dd>${n?'×'+n:'Non'}</dd></dl>
     <div class="row">${n?`<button class="ghost" id="dis" ${n<2?'disabled':''}>Désenchanter un doublon (+${R.ess*2})</button>`:`<button class="gold" id="craft" ${st.ess<R.craft?'disabled':''}>Fabriquer · <span class="ess"></span> ${fmt(R.craft)}</button>`}
-    <a class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700" href="${splash(c)}" target="_blank" rel="noopener">Splash art ↗</a></div>
+    <a class="btnlink ghost" href="${splash(c)}" target="_blank" rel="noopener">Splash art ↗</a></div>
     ${!n?`<p class="small mute" style="margin-top:10px">Tu as <span class="ess"></span> ${fmt(st.ess)} Essence bleue.</p>`:''}
   </div></div>`);
   tilt($('mbox').querySelector('.card'));
-  if($('craft'))$('craft').onclick=()=>{if(st.ess<R.craft)return;st.ess-=R.craft;st.own[c.id]=1;st.stats.craft++;bump('craft');save();hud();toast(`${c.name} fabriquée !`);showCard(id);rerender()};
-  if($('dis'))$('dis').onclick=()=>{if(owned(c)<2)return;st.own[c.id]--;st.ess+=R.ess*2;save();hud();showCard(id);rerender()};
+  if($('craft'))$('craft').onclick=()=>{if(st.ess<R.craft)return;st.ess-=R.craft;st.own[c.id]=1;st.stats.craft++;bump('craft');if(c.t>=3)st.stats.leg++;if(c.t>=4)st.stats.myth++;save();sfx('r3');toast(`${c.name} fabriquée !`);showCard(id);rerender()};
+  if($('dis'))$('dis').onclick=()=>{if(owned(c)<2)return;st.own[c.id]--;st.ess+=R.ess*2;save();showCard(id);rerender()};
 }
-document.addEventListener('click',e=>{const el=e.target.closest('.card[data-id]');if(el&&!el.closest('.reveal')&&!el.closest('.nozoom')&&!el.closest('#mbox')){showCard(+el.dataset.id)}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'){const el=e.target.closest&&e.target.closest('.card[data-id]');if(el&&!el.closest('.reveal')&&!el.closest('.nozoom'))showCard(+el.dataset.id)}});
+document.addEventListener('click',e=>{const el=e.target.closest('.card[data-id]');if(el&&!el.closest('.reveal,.nozoom,#mbox'))showCard(+el.dataset.id)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest){const el=e.target.closest('.card[data-id]');if(el&&!el.closest('.reveal,.nozoom,#mbox'))showCard(+el.dataset.id)}});
 
 /* ================= HUD & ROUTER ================= */
 function hud(){
   regen();
-  $('hEn').textContent=energy()+(st.bonus?'':'');
+  $('hEn').textContent=energy();
   $('hEss').textContent=fmt(st.ess);
   $('hRank').innerHTML=emblem(tierOf(st.rank.s))+`<span>${rankLabel(st.rank.s)}</span>`;
   $('mDot').classList.toggle('on',unclaimed()>0);
+  $('pDot').classList.toggle('on',pqReady());
+  $('hMute').textContent=st.mute?'🔇':'🔊';
+  $('hMute').setAttribute('aria-label',st.mute?'Activer le son':'Couper le son');
 }
-let view='boosters';
-const VIEWS={};
-function go(v){view=VIEWS[v]?v:'boosters';if(location.hash.slice(1)!==view)history.replaceState(null,'','#'+view);document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));rerender();window.scrollTo(0,0)}
+let view='boosters';const VIEWS={};
+function go(v){if(MATCH&&MATCH.stage!=='end'&&v!=='arena'&&view==='arena'){toast('Match en cours ! Termine-le d\'abord.');history.replaceState(null,'','#arena');return}view=VIEWS[v]?v:'boosters';if(location.hash.slice(1)!==view)history.replaceState(null,'','#'+view);document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));rerender();window.scrollTo(0,0)}
 function rerender(){VIEWS[view]();hud()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){go(b.dataset.v)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){sfx('click');go(b.dataset.v)}});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
+$('hMute').onclick=()=>{st.mute=!st.mute;save();hud();sfx('click')};
 
 /* ================= BOOSTERS ================= */
-function packArt(ri){const dd=SIGN[REG[ri]];return `${DD}img/champion/loading/${dd}_0.jpg`}
+function packHTML(ri,id){
+  const r=REG[ri],C=ART.colors(r),sig=shuffle(BYREG[ri].filter(c=>c.t===0)).slice(0,3);
+  return `<div class="pack" ${id?`id="${id}"`:''} tabindex="0" role="button" aria-label="Ouvrir un booster ${esc(r)}" style="--p1:${C.bg[0]};--p2:${C.bg[1]};--pa:${C.a};--pb:${C.b}">
+    <div class="strip"><span>HEXPOCKET</span></div>
+    <div class="pbody"><div class="collage">${sig.map(c=>`<img src="${img(c)}" alt="">`).join('')}</div><div class="pglow"></div><div class="pcrest">${ART.crest(r)}</div>
+    <div class="plbl"><h3>${esc(r)}</h3><small>6 CARTES · EXTENSION ${ri+1}</small></div></div><div class="sheen"></div></div>`;
+}
 VIEWS.boosters=()=>{
   const ri=st.set,r=REG[ri],cards=BYREG[ri],have=cards.filter(owned).length,e=energy();
-  const ti=tierOf(st.rank.s),pin=MIS[ti].find(m=>!misDone(m));
-  const odds=[['Commune',RAR[0].c,'≈ 50 %'],['Peu commune',RAR[1].c,'≈ 40 %'],['Épique',RAR[2].c,'1 garantie'],['Légendaire',RAR[3].c,'1 sur 6'],['Mythique',RAR[4].c,'1 sur 12'],['Ultime',RAR[5].c,'1 sur 50']];
+  const ti=tierOf(st.rank.s),pin=MIS[ti].find(m=>!misDone(m)),a=act();
   $('app').innerHTML=`<section class="bwrap">
   <div>
     <h1>Ouvre un <em>booster</em>.</h1>
-    <div class="setgrid" id="sets">${REG.map((x,i)=>{const h=BYREG[i].filter(owned).length;return `<button class="setbtn" aria-pressed="${i===ri}" data-s="${i}"><img src="${square(SIGN[x])}" alt="" loading="lazy"><div><span>${esc(x)}</span><small>${h}/${BYREG[i].length}</small></div></button>`}).join('')}</div>
+    <div class="setgrid" id="sets">${REG.map((x,i)=>{const h=BYREG[i].filter(owned).length,C=ART.colors(x);return `<button class="setbtn" aria-pressed="${i===ri}" data-s="${i}"><span class="sic" style="background:linear-gradient(135deg,${C.bg[0]},${C.bg[1]})">${ART.crest(x)}</span><div><span>${esc(x)}</span><small>${h}/${BYREG[i].length}</small></div></button>`}).join('')}</div>
     <div class="panel" style="display:grid;gap:14px">
-      <div class="row" style="justify-content:space-between"><div><h2>${esc(r)}</h2><p class="mute small">${have}/${cards.length} cartes · 6 cartes par booster · 1 Épique ou mieux garantie</p></div><div class="bar" style="width:140px"><i style="width:${have/cards.length*100}%"></i></div></div>
+      <div class="row" style="justify-content:space-between"><div><h2>${esc(r)}</h2><p class="mute small">${have}/${cards.length} cartes · 6 cartes · 1 Épique ou mieux garantie</p></div><div class="bar" style="width:140px"><i style="width:${have/cards.length*100}%"></i></div></div>
       <div><div class="row small" style="justify-content:space-between"><b>${e} énergie${st.bonus?` <span class="mute">(dont ${st.bonus} bonus)</span>`:''}</b><span class="mute" id="enNext"></span></div>
-      <div class="energy">${Array.from({length:MAXE},(_,i)=>`<i class="${i<st.en?'on':''}"></i>`).join('')}</div></div>
-      <div class="row"><button class="gold" id="open1" style="flex:1" ${e<1?'disabled':''}>Ouvrir <small style="opacity:.6">(Espace)</small></button><button class="ghost" id="openAll" ${e<2?'disabled':''}>Tout ouvrir (${e})</button></div>
-      ${pin?`<div class="pinned">📌 <b>Mission ${esc(TIERS[ti].n)}</b> — ${misText(pin)} <span class="mute">(${misProg(pin).join('/')})</span></div>`:''}
-      <details><summary class="small mute" style="cursor:pointer">Contenu et taux de ce booster</summary><div class="rates" style="margin-top:10px">${odds.map(o=>`<div><span style="width:100px">${o[0]}</span><b><i style="width:${{'≈ 50 %':50,'≈ 40 %':40,'1 garantie':100,'1 sur 6':17,'1 sur 12':8,'1 sur 50':2}[o[2]]}%;background:${o[1]}"></i></b><span class="mute" style="width:80px;text-align:right">${o[2]}</span></div>`).join('')}
-      <p class="mute small" style="margin-top:6px">${[0,1,2,3,4,5].map(t=>`${RAR[t].k} : ${cards.filter(c=>c.t===t).length}`).join(' · ')}</p></div></details>
+      <div class="energy">${Array.from({length:maxE()},(_,i)=>`<i class="${i<st.en?'on':''}"></i>`).join('')}</div></div>
+      <div class="pity"><span>Légendaire ou mieux garantie dans <b>${PITY-st.pity}</b> booster${PITY-st.pity>1?'s':''}</span><div class="bar"><i style="width:${st.pity/PITY*100}%;background:linear-gradient(90deg,#9b5cff,#d79bff)"></i></div></div>
+      <div class="row"><button class="gold big" id="open1" style="flex:1" ${e<1?'disabled':''}>Ouvrir <small>(Espace)</small></button><button class="ghost" id="openAll" ${e<2?'disabled':''}>Tout ouvrir (${e})</button></div>
+      ${pin?`<div class="pinned">📌 <b>Mission ${esc(TIERS[ti].n)}</b> · ${misText(pin)} <span class="mute">(${misProg(pin).join('/')})</span></div>`:''}
+      <details><summary class="small mute" style="cursor:pointer">Contenu et taux de ce booster</summary><div class="rates" style="margin-top:10px">${[[0,'≈ 50 %',50],[1,'≈ 40 %',40],[2,'1 garantie',100],[3,'1 sur 6',17],[4,'1 sur 12',8],[5,'1 sur 50',2]].map(([t,l,w])=>`<div><span style="width:100px">${RAR[t].k}</span><b><i style="width:${w}%;background:${RAR[t].c}"></i></b><span class="mute" style="width:80px;text-align:right">${l}</span></div>`).join('')}
+      <p class="mute small" style="margin-top:6px">${RAR.map((R,t)=>`${R.k} : ${cards.filter(c=>c.t===t).length}`).join(' · ')}</p></div></details>
     </div>
   </div>
-  <div class="packzone"><div class="pack" id="pack" tabindex="0" role="button" aria-label="Ouvrir un booster ${esc(r)}" style="--rc:${RCOL[r]}"><img src="${packArt(ri)}" alt=""><div class="shade"></div><div class="sheen"></div><div class="band">HEXPOCKET · 6 CARTES</div><div class="lbl"><h3>${esc(r)}</h3><small>Extension ${ri+1}/${REG.length}</small></div></div><p class="mute small">Clique sur le booster pour l'ouvrir</p></div>
+  <div class="packzone">${a?`<div class="buddy">${ART.partner(a,st.partner.skin[a]||0,{cls:'bob'})}<div class="bubble" id="bubble"></div></div>`:`<div class="buddy"><div class="egg small"></div><div class="bubble">Ouvre ${Math.max(0,3-st.stats.open)} booster${3-st.stats.open>1?'s':''} pour réveiller ton partenaire…</div></div>`}${packHTML(ri,'pack')}<p class="mute small">Clique sur le booster pour le déchirer</p></div>
   </section>`;
-  $('sets').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){st.set=+b.dataset.s;save();rerender()}};
+  $('sets').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){st.set=+b.dataset.s;save();sfx('click');rerender()}};
   $('open1').onclick=()=>openPacks(1);$('openAll').onclick=()=>openPacks(energy());
   $('pack').onclick=()=>openPacks(1);$('pack').onkeydown=ev=>{if(ev.key==='Enter')openPacks(1)};
+  tilt($('pack'));
+  if(a){const c=pqCur(a),tips=[`Je sens quelque chose de rare dans ${r}…`,`Encore un ? Allez !`,`Plus que ${PITY-st.pity} avant la Légendaire assurée.`,`Bonus actif : ${PART[a].desc(alv())}.`];if(c&&c.q&&!c.locked)tips.push(`Ma quête : ${c.q.txt} (${c.p}/${c.q.n})`);if(c&&c.ok)tips.push('Ma quête est terminée, viens réclamer !');$('bubble').textContent=pick(tips)}
   tickEn();
 };
-function tickEn(){const el=$('enNext');if(!el)return;el.textContent=st.en<MAXE?`+1 dans ${mmss(EREG-(Date.now()-st.enT))}`:'Énergie pleine'}
+function tickEn(){const el=$('enNext');if(!el)return;el.textContent=st.en<maxE()?`+1 dans ${mmss(EREG-(Date.now()-st.enT))}`:'Énergie pleine'}
 
-function rollTier(slot){
+function rollTier(slot,force){
   const x=Math.random();
   if(slot<3)return x<.6?0:1;
   if(slot<5)return x<.62?1:x<.97?2:3;
-  return x<.02?5:x<.10?4:x<.27?3:2;
+  let t=x<.02?5:x<.10?4:x<.27?3:2;
+  if(t<5&&Math.random()<bonusOf('braise')*.006)t++;
+  if(force&&t<3)t=3;
+  return t;
 }
 function drawPack(ri){
-  const pool=BYREG[ri],by=t=>pool.filter(c=>c.t===t),out=[];
-  for(let s=0;s<6;s++){let t=rollTier(s),p=by(t);while(!p.length&&t>0){t--;p=by(t)}out.push(pick(p))}
+  const force=st.pity>=PITY-1,pool=BYREG[ri],by=t=>pool.filter(c=>c.t===t),out=[];
+  for(let s=0;s<6;s++){let t=rollTier(s,s===5&&force),p=by(t);while(!p.length&&t>0){t--;p=by(t)}out.push(pick(p))}
+  const best=Math.max(...out.map(c=>c.t));st.pity=best>=3?0:st.pity+1;
   return out.sort((a,b)=>a.t-b.t);
 }
-let REV={pull:[],i:0,multi:false};
+let REV={pull:[],i:0,multi:false,flipped:false};
 function openPacks(n){
   regen();n=Math.min(n,energy());if(n<1){toast("Plus d'énergie ! Elle se recharge toute seule.");return}
-  const pk=$('pack');
-  const pull=[];
-  for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(st.set)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=RAR[c.t].ess;if(isNew){bump('new');st.stats.news=(st.stats.news||0)+1}if(c.t>=2)bump('epic');pull.push({c,isNew})}}
-  st.stats.open+=n;bump('open',n);save();
-  REV={pull,i:0,multi:n>1};
-  if(pk&&!matchMedia('(prefers-reduced-motion:reduce)').matches){pk.classList.add('shake');setTimeout(()=>{pk.classList.remove('shake');pk.classList.add('tear')},550);setTimeout(startReveal,950)}else startReveal();
+  const pk=$('pack'),pull=[],essB=1+bonusOf('hexi')*.02;
+  for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(st.set)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=Math.round(RAR[c.t].ess*essB);if(isNew){bump('new');st.stats.news++}if(c.t>=2)bump('epic');if(c.t>=3)st.stats.leg++;if(c.t>=4)st.stats.myth++;pull.push({c,isNew})}}
+  st.stats.open+=n;bump('open',n);checkUnlocks();addXP(10*n);save();
+  REV={pull,i:0,multi:n>1,flipped:false};
+  sfx('tear');
+  if(pk&&!reduced()){const b=pk.getBoundingClientRect();pk.classList.add('tearing');setTimeout(()=>burst(b.left+b.width/2,b.top+30,ART.colors(REG[st.set]).a,34,230),220);setTimeout(startReveal,850)}else startReveal();
 }
 function startReveal(){
   let r=$('reveal');if(!r){r=document.createElement('div');r.id='reveal';r.className='reveal';r.setAttribute('role','dialog');r.setAttribute('aria-label','Ouverture du booster');document.body.appendChild(r)}
+  r.style.setProperty('--rbg',ART.colors(REG[st.set]).bg[0]);
   r.classList.add('on');document.body.style.overflow='hidden';
   REV.multi?revealAll():revealOne();
 }
 function revealOne(){
   const {pull,i}=REV,{c,isNew}=pull[i],R=RAR[c.t],left=pull.length-i-1;
+  REV.flipped=false;
   $('reveal').innerHTML=`<div class="count">Carte ${i+1} / ${pull.length}</div>
-  <div class="pile">${Array.from({length:Math.min(left,4)},(_,k)=>`<div class="back" style="transform:translate(${(k+1)*6}px,${(k+1)*5}px)"></div>`).reverse().join('')}<div style="position:relative">${c.t>=4?`<div class="burst" style="background:radial-gradient(circle,${R.c}66,transparent 60%)"></div>`:''}${cardHTML(c,{eager:1,cls:'flip g'+c.t})}</div></div>
-  <div class="rmeta"><span class="badge" style="background:${R.c}">${R.k}</span><span>${esc(c.name)}</span>${isNew?'<span class="new">NOUVEAU</span>':''}<span class="mute"><span class="ess"></span> +${R.ess}</span></div>
-  <div class="row" style="justify-content:center">${left?`<button class="gold" id="rNext">Carte suivante <small style="opacity:.6">(Espace)</small></button><button class="ghost" id="rAll">Tout révéler</button>`:`<button class="gold" id="rDone">Terminer</button>${energy()?`<button class="ghost" id="rAgain">Rouvrir (${energy()})</button>`:''}`}</div>`;
-  if(c.t>=3){const f=document.createElement('div');f.className='flash';f.style.background=`radial-gradient(circle,${R.c},transparent 70%)`;$('reveal').appendChild(f)}
-  tilt($('reveal').querySelector('.card'));
-  if($('rNext'))$('rNext').onclick=()=>{REV.i++;revealOne()};
-  if($('rAll'))$('rAll').onclick=revealAll;
-  if($('rDone'))$('rDone').onclick=endReveal;
-  if($('rAgain'))$('rAgain').onclick=()=>{endReveal();openPacks(1)};
+  <div class="pile">${Array.from({length:Math.min(left,4)},(_,k)=>`<div class="cback" style="transform:translate(${(k+1)*6}px,${(k+1)*5}px) rotate(${(k+1)*1.2}deg)"></div>`).reverse().join('')}
+   <div class="flipper ${c.t>=3?'aura':''} ${c.t>=4?'quake':''}" id="flipper" style="--ac:${R.c}"><div class="face fback"><div class="cback"></div></div><div class="face ffront">${c.t>=4?`<div class="burst" style="background:radial-gradient(circle,${R.c}aa,transparent 62%)"></div>`:''}${cardHTML(c,{eager:1,live:1,cls:'g'+c.t})}</div></div></div>
+  <div class="rmeta" id="rmeta"><span class="mute">${c.t>=4?'La carte tremble…':c.t>=3?'Quelque chose brille…':'Touche la carte pour la retourner'}</span></div>
+  <div class="row" style="justify-content:center" id="rbtns"><button class="ghost" id="rAll">Tout révéler</button></div>`;
+  if(c.t>=3)sfx('hum');
+  const bind=()=>{if($('rNext'))$('rNext').onclick=()=>{REV.i++;revealOne()};if($('rAll'))$('rAll').onclick=revealAll;if($('rDone'))$('rDone').onclick=endReveal;if($('rAgain'))$('rAgain').onclick=()=>{endReveal();setTimeout(()=>openPacks(1),50)}};
+  const flip=()=>{if(REV.flipped)return;REV.flipped=true;const f=$('flipper');f.classList.add('on');sfx(c.t>=5?'r5':c.t>=4?'r4':c.t>=3?'r3':c.t>=2?'r2':'flip');
+    const b=f.getBoundingClientRect();
+    if(c.t>=2)setTimeout(()=>burst(b.left+b.width/2,b.top+b.height/2,R.c,c.t*14,c.t*60+80),220);
+    if(c.t>=3){const fl=document.createElement('div');fl.className='flash';fl.style.background=`radial-gradient(circle,${R.c},transparent 70%)`;$('reveal').appendChild(fl)}
+    $('rmeta').innerHTML=`<span class="badge" style="background:${R.c}">${R.sym} ${R.k}</span><span>${esc(c.name)}</span>${isNew?'<span class="new">NOUVEAU</span>':'<span class="mute small">doublon</span>'}<span class="mute"><span class="ess"></span> +${Math.round(R.ess*(1+bonusOf('hexi')*.02))}</span>`;
+    $('rbtns').innerHTML=left?`<button class="gold" id="rNext">Carte suivante <small>(Espace)</small></button><button class="ghost" id="rAll">Tout révéler</button>`:`<button class="gold" id="rDone">Terminer</button>${energy()?`<button class="ghost" id="rAgain">Rouvrir (${energy()})</button>`:''}`;
+    bind();setTimeout(()=>tilt(f.querySelector('.card')),600);
+  };
+  $('flipper').onclick=flip;REV.flip=flip;bind();
 }
 function revealAll(){
-  const {pull}=REV;
-  const tot=pull.reduce((a,{c})=>a+RAR[c.t].ess,0),news=pull.filter(p=>p.isNew).length;
-  let list=pull;
-  if(REV.multi&&pull.length>18){list=[...pull].sort((a,b)=>b.c.t-a.c.t||b.isNew-a.isNew).slice(0,18)}
+  const {pull}=REV;REV.flipped=true;
+  const tot=pull.reduce((a,{c})=>a+Math.round(RAR[c.t].ess*(1+bonusOf('hexi')*.02)),0),news=pull.filter(p=>p.isNew).length;
+  let list=pull;if(REV.multi&&pull.length>18)list=[...pull].sort((a,b)=>b.c.t-a.c.t||b.isNew-a.isNew).slice(0,18);
+  const best=Math.max(...pull.map(p=>p.c.t));
   $('reveal').innerHTML=`<div class="count">${REV.multi?`${pull.length/6} boosters ouverts`:'Ton booster'}</div>
-  <div class="grid6${list.length>6?' many':''}">${list.map(({c,isNew})=>`<div>${cardHTML(c,{cls:'flip g'+(c.t>=2?c.t:0)})}${isNew?'<div style="text-align:center;margin-top:4px"><span class="new">NOUVEAU</span></div>':''}</div>`).join('')}</div>
+  <div class="grid6${list.length>6?' many':''}">${list.map(({c,isNew},k)=>`<div class="pop" style="animation-delay:${k*70}ms">${cardHTML(c,{cls:'g'+(c.t>=2?c.t:0)})}${isNew?'<div style="text-align:center;margin-top:4px"><span class="new">NOUVEAU</span></div>':''}</div>`).join('')}</div>
   ${list.length<pull.length?`<p class="mute small">Meilleures cartes affichées · ${pull.length} cartes au total · ${[5,4,3,2].map(t=>{const k=pull.filter(p=>p.c.t===t).length;return k?`${k} ${RAR[t].k}`:''}).filter(Boolean).join(' · ')}</p>`:''}
   <div class="rmeta"><span><span class="ess"></span> +${fmt(tot)} Essence bleue</span><span class="new">${news} nouvelle${news>1?'s':''}</span></div>
   <div class="row" style="justify-content:center"><button class="gold" id="rDone">Terminer</button>${energy()?`<button class="ghost" id="rAgain">Rouvrir (${energy()})</button>`:''}</div>`;
+  sfx(best>=5?'r5':best>=4?'r4':best>=3?'r3':'r2');
   $('reveal').querySelectorAll('.card').forEach(tilt);
-  $('rDone').onclick=endReveal;if($('rAgain'))$('rAgain').onclick=()=>{endReveal();openPacks(1)};
+  $('rDone').onclick=endReveal;if($('rAgain'))$('rAgain').onclick=()=>{endReveal();setTimeout(()=>openPacks(1),50)};
 }
-function endReveal(){$('reveal').classList.remove('on');$('reveal').innerHTML='';document.body.style.overflow='';rerender()}
+function endReveal(){$('reveal').classList.remove('on');$('reveal').innerHTML='';document.body.style.overflow='';checkUnlocks();rerender();setTimeout(flushUnlocks,300)}
 
 /* ================= COLLECTION ================= */
 let CV={mode:'reg',sel:null,rar:'all',own:'all',q:'',lim:120};
+const sic=r=>`<span class="sic" style="background:linear-gradient(135deg,${ART.colors(r).bg[0]},${ART.colors(r).bg[1]})">${ART.crest(r)}</span>`;
 VIEWS.collection=()=>{
   const tot=cntTotal();
   if(CV.sel===null){
     const lines=Object.keys(BYLINE).filter(k=>BYLINE[k].length>=4).sort((a,b)=>BYLINE[b].length-BYLINE[a].length);
-    const items=CV.mode==='reg'?REG.map((r,i)=>({k:'r'+i,n:r,img:square(SIGN[r]),list:BYREG[i]})):lines.map(k=>({k:'l'+k,n:LINES[k],img:img(BYLINE[k][0]),list:BYLINE[k]}));
+    const items=CV.mode==='reg'?REG.map((r,i)=>({k:'r'+i,n:r,ic:sic(r),list:BYREG[i]})):lines.map(k=>({k:'l'+k,n:LINES[k],ic:`<img src="${img(BYLINE[k][0])}" alt="" loading="lazy">`,list:BYLINE[k]}));
     $('app').innerHTML=`<div class="view-head"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${Math.round(tot/CARDS.length*1000)/10} % du jeu</p></div>
     <div class="ctabs"><button class="ghost" aria-pressed="${CV.mode==='reg'}" data-m="reg">Extensions</button><button class="ghost" aria-pressed="${CV.mode==='line'}" data-m="line">Lignes de skins</button></div></div>
-    <div class="setlist">${items.map(it=>{const h=it.list.filter(owned).length;return `<button data-k="${it.k}"><img src="${it.img}" alt="" loading="lazy" style="object-position:top"><div><b>${esc(it.n)}</b><div class="small mute">${h} / ${it.list.length}${h===it.list.length?' · ✔ Complet':''}</div><div class="bar"><i style="width:${h/it.list.length*100}%"></i></div></div></button>`}).join('')}</div>`;
+    <div class="rarbar">${RAR.map((R,t)=>{const all=CARDS.filter(c=>c.t===t).length,h=CARDS.filter(c=>c.t===t&&owned(c)).length;return `<div><span class="badge" style="background:${R.c}">${R.sym} ${R.k}</span><b>${h}</b><span class="mute small">/ ${all}</span></div>`}).join('')}</div>
+    <div class="setlist">${items.map(it=>{const h=it.list.filter(owned).length;return `<button data-k="${it.k}">${it.ic}<div><b>${esc(it.n)}</b><div class="small mute">${h} / ${it.list.length}${h===it.list.length?' · ✔ Complet':''}</div><div class="bar"><i style="width:${h/it.list.length*100}%"></i></div></div></button>`}).join('')}</div>`;
     $('app').querySelector('.ctabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){CV.mode=b.dataset.m;rerender()}};
     $('app').querySelector('.setlist').onclick=e=>{const b=e.target.closest('[data-k]');if(b){CV.sel=b.dataset.k;CV.lim=120;rerender();window.scrollTo(0,0)}};
     return;
@@ -291,9 +383,9 @@ VIEWS.collection=()=>{
   const isReg=CV.sel[0]==='r',key=CV.sel.slice(1);
   const base=isReg?BYREG[+key]:BYLINE[key],name=isReg?REG[+key]:LINES[key];
   const q=CV.q.trim().toLowerCase();
-  let list=base.filter(c=>(CV.rar==='all'||c.t==+CV.rar)&&(CV.own==='all'||(CV.own==='yes'?owned(c):!owned(c)))&&(!q||c.name.toLowerCase().includes(q)||champ(c).name.toLowerCase().includes(q)));
+  const list=base.filter(c=>(CV.rar==='all'||c.t==+CV.rar)&&(CV.own==='all'||(CV.own==='yes'?owned(c):!owned(c)))&&(!q||c.name.toLowerCase().includes(q)||champ(c).name.toLowerCase().includes(q)));
   const h=base.filter(owned).length;
-  $('app').innerHTML=`<div class="view-head"><div><button class="ghost" id="back" style="min-height:36px;margin-bottom:12px">← Toutes les ${isReg?'extensions':'lignes'}</button><h1>${esc(name)}</h1><p>${h} / ${base.length} cartes</p></div><div style="width:min(320px,100%)"><div class="bar"><i style="width:${h/base.length*100}%"></i></div></div></div>
+  $('app').innerHTML=`<div class="view-head"><div><button class="ghost" id="back" style="min-height:36px;margin-bottom:12px">← Toutes les ${isReg?'extensions':'lignes'}</button><div class="row" style="gap:14px">${isReg?sic(name).replace('class="sic"','class="sic big"'):''}<h1>${esc(name)}</h1></div><p>${h} / ${base.length} cartes</p></div><div style="width:min(320px,100%)"><div class="bar"><i style="width:${h/base.length*100}%"></i></div></div></div>
   <div class="filters"><input id="fq" type="search" placeholder="Chercher un champion ou un skin…" value="${esc(CV.q)}"><select id="fr" aria-label="Rareté"><option value="all">Toutes raretés</option>${RAR.map((r,i)=>`<option value="${i}" ${CV.rar==i?'selected':''}>${r.k}</option>`).join('')}</select><select id="fo" aria-label="Possession"><option value="all">Toutes</option><option value="yes" ${CV.own==='yes'?'selected':''}>Possédées</option><option value="no" ${CV.own==='no'?'selected':''}>Manquantes</option></select></div>
   <div class="cgrid">${list.slice(0,CV.lim).map(c=>cardHTML(c,{ghost:1,qty:1})).join('')||'<p class="mute">Aucune carte ne correspond.</p>'}</div>
   ${list.length>CV.lim?`<div class="more"><button class="ghost" id="more">Afficher plus (${list.length-CV.lim})</button></div>`:''}`;
@@ -306,143 +398,261 @@ VIEWS.collection=()=>{
 
 /* ================= ARÈNE ================= */
 const lanesOf=c=>[...new Set(champ(c).tags.flatMap(t=>TAGL[t]||[]))].sort();
-function synergies(cards){
+function synergies(cards,team){
   const out=[];cards=cards.filter(Boolean);
   const rc={};cards.forEach(c=>rc[region(c)]=(rc[region(c)]||0)+1);
   const [br,bn]=Object.entries(rc).sort((a,b)=>b[1]-a[1])[0]||['',0];
-  out.push({on:bn>=3,t:bn>=5?`5 × ${br} +12 %`:`3 même région +6 %`,v:bn>=5?.12:bn>=3?.06:0});
+  out.push({on:bn>=3,t:bn>=5?`5 × ${br} +12 %`:bn>=3?`3 × ${br} +6 %`:'3 même région +6 %',v:bn>=5?.12:bn>=3?.06:0});
   const lc={};cards.forEach(c=>c.lines.forEach(l=>lc[l]=(lc[l]||0)+1));
   const [bl,ln]=Object.entries(lc).sort((a,b)=>b[1]-a[1])[0]||['',0];
   out.push({on:ln>=2,t:ln>=2?`${ln} × ${LINES[bl]} +${Math.min(ln*3,15)} %`:'2 même ligne de skins +6 %',v:ln>=2?Math.min(ln*.03,.15):0});
-  const main=cards.filter((c,i)=>TAGL[champ(c).tags[0]]&&TAGL[champ(c).tags[0]].includes(st.team.indexOf(c.id))).length;
+  const main=cards.filter(c=>{const tl=TAGL[cls(c)];return tl&&tl.includes(team.indexOf(c.id))}).length;
   out.push({on:main>=3,t:`${main}/5 au poste principal +${main*2} %`,v:main*.02});
+  const g=bonusOf('givre');if(g)out.push({on:true,t:`${ART.SP.givre.name} +${g} %`,v:g*.01});
   return out;
 }
-function teamCards(){return st.team.map(id=>id&&owned(BYID[id]||{id:-1})?BYID[id]:null)}
+const teamCards=()=>st.team.map(id=>id&&BYID[id]&&owned(BYID[id])?BYID[id]:null);
 function autoTeam(){
   const used=new Set(),team=[0,0,0,0,0];
   const mine=CARDS.filter(owned).sort((a,b)=>power(b)-power(a));
   for(const l of [3,4,2,1,0]){const c=mine.find(c=>!used.has(c.ch)&&lanesOf(c).includes(l));if(c){team[l]=c.id;used.add(c.ch)}}
   st.team=team;save();
 }
-function foeTeam(s){
-  const target=40+s*1.85,team=[],used=new Set();
-  for(let l=0;l<5;l++){
-    const want=target+rnd(-9,9);let t=0;for(let k=0;k<6;k++)if(RAR[k].p<=want-2)t=k;
-    let pool=CARDS.filter(c=>c.t===t&&!used.has(c.ch)&&lanesOf(c).includes(l));
-    if(!pool.length)pool=CARDS.filter(c=>!used.has(c.ch)&&lanesOf(c).includes(l));
-    const c=pick(pool);used.add(c.ch);team.push(c);
-  }
-  return team;
+function foeCard(l,s,used,max){
+  const want=40+s*1.85+rnd(-9,9);let t=0;for(let k=0;k<6;k++)if(RAR[k].p<=want-2)t=k;if(max!=null)t=Math.min(t,max);
+  let pool=CARDS.filter(c=>c.t===t&&!used.has(c.ch)&&lanesOf(c).includes(l));
+  if(!pool.length)pool=CARDS.filter(c=>!used.has(c.ch)&&lanesOf(c).includes(l));
+  const c=pick(pool);used.add(c.ch);return c;
 }
+const foeTeam=s=>{const used=new Set();return [0,1,2,3,4].map(l=>foeCard(l,s,used))};
+
+const TAC={
+  gank:{n:'Gank',ic:'⚔',ph:[0,1],d:l=>`+35 % sur ${LANES[l]} cette phase. Ton jungler quitte sa voie (-20 %).`},
+  drake:{n:'Dragon',ic:'🐉',ph:[0,1,2],d:()=>'Duel Jungle + Support. Gagné : +8 % à ton équipe jusqu\'à la fin.'},
+  herald:{n:'Héraut',ic:'◈',ph:[0,1],d:()=>'Dégâts aux tours ×2 sur ta meilleure voie cette phase.'},
+  ward:{n:'Contrôle de vision',ic:'◉',ph:[0,1,2,3,4],d:()=>"Annule la tactique adverse cette phase."},
+  farm:{n:'Farm tranquille',ic:'✦',ph:[0,1],d:()=>"+1 200 or. Tu infliges et subis 30 % de dégâts en moins."},
+  invade:{n:'Invade',ic:'➹',ph:[0],d:()=>"Duel de junglers. Gagné : +700 or et jungler adverse à -25 %."},
+  split:{n:'Split push',ic:'⇢',ph:[1,2,3,4],d:()=>'Ta meilleure voie inflige +70 % aux tours, les autres -15 %.'},
+  tf:{n:'Teamfight',ic:'✸',ph:[1,2,3,4],d:()=>"Combat à 5 (Tanks ×1,25). Le gagnant frappe le Nexus (-22)."},
+  baron:{n:'Baron Nashor',ic:'♛',ph:[2,3,4],d:()=>"Duel d'équipe. Gagné : +25 % jusqu'à la fin. Perdu : l'adversaire +10 %."},
+  def:{n:'Défendre la base',ic:'⛨',ph:[1,2,3,4],d:()=>"Dégâts subis divisés par deux cette phase."}
+};
+const hand=ph=>shuffle(Object.keys(TAC).filter(k=>TAC[k].ph.includes(ph))).slice(0,3).map(k=>({k,l:k==='gank'?pick([0,2,3]):null}));
+
 let MATCH=null;
+function newMatch(){MATCH={stage:'ban',s:st.rank.s,me:teamCards(),foe:foeTeam(st.rank.s),name:pick(FOES),ph:0,hp:[100,100],tw:[[100,100,100,100,100],[100,100,100,100,100]],gold:[0,0],perm:[0,0],ult:false,hand:hand(0),log:[],ban:null}}
+const goldM=g=>1+g/20000;
+function lanePow(side,i,ph){const M=MATCH,c=side?M.foe[i]:M.me[i];return power(c)*PHM[cls(c)][Math.min(ph,2)]*(1+(side?M.foeSyn:M.mySyn)+M.perm[side])*goldM(M.gold[side])}
 VIEWS.arena=()=>{
   regen();
+  if(MATCH)return renderMatch();
   if(!st.team.some(Boolean)&&CARDS.some(owned))autoTeam();
   const s=st.rank.s,ti=tierOf(s),need=needLP(s),tc=teamCards(),full=tc.every(Boolean);
-  const syn=synergies(tc),bonus=syn.reduce((a,x)=>a+x.v,0);
-  const tp=tc.reduce((a,c)=>a+(c?power(c):0),0);
+  const syn=synergies(tc,st.team),bonus=syn.reduce((a,x)=>a+x.v,0),tp=tc.reduce((a,c)=>a+(c?power(c):0),0);
   const blocked=st.rank.lp>=need&&!tierDone(ti);
-  $('app').innerHTML=`<div class="view-head"><div><h1>L'<em>Arène</em> classée</h1><p>Compose ton équipe de 5, affronte des invocateurs et grimpe d'Iron IV jusqu'à Challenger. Pour passer au palier suivant, termine les missions de rang.</p></div></div>
+  $('app').innerHTML=`<div class="view-head"><div><h1>L'<em>Arène</em> classée</h1><p>Bannis un adversaire, choisis une tactique à chaque phase, déclenche ton Ultime et détruis le Nexus. Les Assassins dominent tôt, les Tireurs tard : compose en conséquence.</p></div></div>
   <section class="arena">
     <div class="panel rankcard">
-      ${emblem(ti,1)}
+      <div class="emb">${emblem(ti)}</div>
       <h2>${rankLabel(s)}</h2>
-      ${need<Infinity?`<div class="bar"><i style="width:${Math.min(100,st.rank.lp/need*100)}%"></i></div><p class="small"><b>${st.rank.lp}</b> / ${need} LP${st.rank.streak>1?` · 🔥 ${st.rank.streak} victoires d'affilée`:''}</p>`:`<p class="small"><b>${st.rank.lp}</b> LP</p>`}
+      ${need<Infinity?`<div class="bar" style="width:100%"><i style="width:${Math.min(100,st.rank.lp/need*100)}%"></i></div><p class="small"><b>${st.rank.lp}</b> / ${need} LP${st.rank.streak>1?` · 🔥 ${st.rank.streak} victoires d'affilée`:''}</p>`:`<p class="small"><b>${st.rank.lp}</b> LP</p>`}
       ${blocked?`<p class="pinned small">Promotion bloquée : termine les <a href="#missions" style="color:var(--gold2)">missions ${esc(TIERS[ti].n)}</a>.</p>`:''}
-      <div class="ladder" title="Progression">${Array.from({length:31},(_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>
+      <div class="ladder">${Array.from({length:31},(_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>
       <p class="small mute">Meilleur rang : ${rankLabel(st.rank.peak)} · ${st.stats.wins} V / ${st.stats.games-st.stats.wins} D</p>
-      <div class="row" style="justify-content:center"><span class="pill"><span class="bolt" style="background:linear-gradient(#ffd35e,#c89b3c)"></span>${st.tk}/${MAXT} tickets</span><span class="small mute" id="tkNext">${st.tk<MAXT?`+1 dans ${mmss(TREG-(Date.now()-st.tkT))}`:''}</span></div>
+      <div class="row" style="justify-content:center"><span class="pill"><span class="ticket"></span>${st.tk}/${MAXT} tickets</span><span class="small mute" id="tkNext"></span></div>
+      <details class="small" style="text-align:left;width:100%"><summary class="mute" style="cursor:pointer">Règles du match</summary><ul class="rules">
+        <li>Chaque voie a une tour (100 PV). Les dégâts au-delà passent sur le Nexus (100 PV).</li>
+        <li>5 phases au maximum. À chaque phase, tu choisis 1 tactique sur 3 et l'adversaire en joue une aussi.</li>
+        <li>La force des classes change avec la phase : Assassin ↑ tôt, Mage ↑ au milieu, Tireur et Tank ↑ tard.</li>
+        <li>Chaque voie gagnée rapporte 300 or, et l'or renforce toute l'équipe.</li>
+        <li>Les Légendaires et mieux ont une Ultime (×1,8, ou ×2,2 pour une Mythique+), utilisable une fois.</li>
+        <li>Si aucun Nexus ne tombe, le Nexus le plus en forme gagne après la mort subite.</li>
+      </ul></details>
     </div>
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h2>Ton équipe</h2><div class="row"><span class="pill">⚔ ${Math.round(tp*(1+bonus))}</span><button class="ghost" id="auto">Équipe auto</button></div></div>
-      <div class="team nozoom" style="margin-top:14px">${LANES.map((L,i)=>`<div class="slot"><span class="lane">${L}</span>${tc[i]?`<div data-slot="${i}">${cardHTML(tc[i],{pw:1})}</div>`:`<div class="empty" data-slot="${i}">+</div>`}</div>`).join('')}</div>
+      <div class="team nozoom" style="margin-top:14px">${LANES.map((L,i)=>`<div class="slot"><span class="lane">${L}</span>${tc[i]?`<div data-slot="${i}">${cardHTML(tc[i])}<div class="small mute">${TAGFR[cls(tc[i])]} ${PHM[cls(tc[i])].map(x=>x>1.04?'↑':x<.96?'↓':'·').join('')}</div></div>`:`<div class="empty" data-slot="${i}">+</div>`}</div>`).join('')}</div>
       <div class="syn">${syn.map(x=>`<span class="${x.on?'':'off'}">${esc(x.t)}</span>`).join('')}</div>
-      <button class="gold" id="play" style="width:100%" ${!full||st.tk<1?'disabled':''}>${!full?'Complète ton équipe':st.tk<1?'Plus de tickets':'Lancer une partie classée'}</button>
-      <div id="match"></div>
+      <button class="gold big" id="play" style="width:100%" ${!full||st.tk<1?'disabled':''}>${!full?'Complète ton équipe':st.tk<1?'Plus de tickets':'Trouver une partie classée'}</button>
     </div>
   </section>`;
-  $('auto').onclick=()=>{autoTeam();rerender()};
+  $('auto').onclick=()=>{autoTeam();sfx('click');rerender()};
   $('app').querySelector('.team').onclick=e=>{const sl=e.target.closest('[data-slot]');if(sl)pickFor(+sl.dataset.slot)};
-  $('play').onclick=playMatch;
+  $('play').onclick=()=>{regen();if(st.tk<1)return;if(st.tk>=MAXT)st.tkT=Date.now();st.tk--;save();newMatch();sfx('r2');rerender();window.scrollTo(0,0)};
+  tickTk();
 };
+function tickTk(){const t=$('tkNext');if(t)t.textContent=st.tk<MAXT?`+1 dans ${mmss(tReg()-(Date.now()-st.tkT))}`:''}
 function pickFor(l){
   const cur=st.team[l],usedCh=new Set(st.team.filter((id,i)=>id&&i!==l).map(id=>BYID[id]&&BYID[id].ch));
   const opts=CARDS.filter(c=>owned(c)&&lanesOf(c).includes(l)&&!usedCh.has(c.ch)).sort((a,b)=>power(b)-power(a));
-  openModal(`<h2>Choisis ton ${LANES[l]}</h2><p class="mute small" style="margin-top:6px">${opts.length} cartes éligibles · un champion par équipe</p>
+  openModal(`<h2>Choisis ton ${LANES[l]}</h2><p class="mute small" style="margin-top:6px">${opts.length} cartes éligibles · un champion par équipe · ↑↓ = force tôt / milieu / tard</p>
   <input id="pq" type="search" placeholder="Filtrer…" style="width:100%;margin-top:12px">
-  <div class="picker nozoom" id="pick">${opts.slice(0,200).map(c=>`<div data-p="${c.id}" ${c.id===cur?'style="outline:3px solid var(--gold);border-radius:12px"':''}>${cardHTML(c,{pw:1})}</div>`).join('')||'<p class="mute">Aucune carte possédée pour ce poste. Ouvre des boosters !</p>'}</div>`);
+  <div class="picker nozoom" id="pick">${opts.slice(0,200).map(c=>`<div data-p="${c.id}" class="${c.id===cur?'sel':''}">${cardHTML(c)}<div class="small mute" style="text-align:center">${TAGFR[cls(c)]} ${PHM[cls(c)].map(x=>x>1.04?'↑':x<.96?'↓':'·').join('')}</div></div>`).join('')||'<p class="mute">Aucune carte possédée pour ce poste. Ouvre des boosters !</p>'}</div>`,1);
   $('pick').onclick=e=>{const p=e.target.closest('[data-p]');if(p){st.team[l]=+p.dataset.p;save();closeModal();rerender()}};
   $('pq').oninput=e=>{const q=e.target.value.toLowerCase();$('pick').querySelectorAll('[data-p]').forEach(d=>{const c=BYID[+d.dataset.p];d.style.display=(c.name+' '+champ(c).name).toLowerCase().includes(q)?'':'none'})};
 }
-function playMatch(){
-  regen();if(st.tk<1)return;
-  if(st.tk===MAXT)st.tkT=Date.now();st.tk--;
-  const me=teamCards(),foe=foeTeam(st.rank.s),s0=st.rank.s;
-  const mb=1+synergies(me).reduce((a,x)=>a+x.v,0),fb=1+rnd(0,.12);
-  const lanes=me.map((c,i)=>{const a=power(c)*mb*rnd(.82,1.18),b=power(foe[i])*fb*rnd(.82,1.18);return {a,b,w:a>=b}});
-  const wins=lanes.filter(x=>x.w).length,win=wins>=3;
+const mini=(c,foe)=>`<div class="mini ${foe?'foe':''} t${c.t}"><img src="${img(c)}" alt=""><div><b>${esc(champ(c).name)}</b><span>${RAR[c.t].sym} ${esc(c.name)}</span></div></div>`;
+function renderMatch(){
+  const M=MATCH;
+  if(M.stage==='ban'){
+    $('app').innerHTML=`<div class="matchwrap"><div class="vsbar"><div><b>Toi</b><span class="mute small">${rankLabel(M.s)}</span></div><div class="vs"><span class="phase">Draft</span></div><div style="text-align:right"><b>${esc(M.name)}</b><span class="mute small">${rankLabel(M.s)}</span></div></div>
+    <h2 style="text-align:center;margin:18px 0 6px">Phase de ban</h2><p class="mute" style="text-align:center">Clique sur un champion adverse pour le bannir : il sera remplacé par une carte plus faible.</p>
+    <div class="banrow nozoom">${M.foe.map((c,i)=>`<div class="banc" data-b="${i}"><span class="lane">${LANES[i]}</span>${cardHTML(c)}<span class="small mute">${TAGFR[cls(c)]} ${PHM[cls(c)].map(x=>x>1.04?'↑':x<.96?'↓':'·').join('')}</span></div>`).join('')}</div>
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="ghost" id="noban">Ne rien bannir</button></div></div>`;
+    $('app').querySelector('.banrow').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const i=+b.dataset.b,used=new Set(M.foe.map(c=>c.ch));const old=M.foe[i];M.foe[i]=foeCard(i,Math.max(0,M.s-10),used,Math.max(0,old.t-1));M.ban=old;sfx('hit');startGame()};
+    $('noban').onclick=startGame;return;
+  }
+  const ph=Math.min(M.ph,4),p=Math.min(ph,2);
+  const u=ultOf(M);
+  const arrow=m=>m>1.02?'<span class="up">▲</span>':m<.98?'<span class="dn">▼</span>':'<span class="mute">•</span>';
+  $('app').innerHTML=`<div class="matchwrap">
+   <div class="vsbar"><div><b>Toi</b><div class="nex"><i style="width:${Math.max(0,M.hp[0])}%"></i></div><span class="small">Nexus <b>${Math.max(0,Math.round(M.hp[0]))}</b> · <span class="goldtxt">${fmt(M.gold[0])} or</span>${M.perm[0]?` · <span class="up">+${Math.round(M.perm[0]*100)} %</span>`:''}</span></div>
+   <div class="vs"><span class="phase">${PHN[ph]}</span><span class="clock">${PHT[ph]}</span><span class="dots">${[0,1,2,3,4].map(i=>`<i class="${i<ph?'on':i===ph?'cur':''}"></i>`).join('')}</span></div>
+   <div style="text-align:right"><b>${esc(M.name)}</b><div class="nex foe"><i style="width:${Math.max(0,M.hp[1])}%"></i></div><span class="small">${M.perm[1]?`<span class="up">+${Math.round(M.perm[1]*100)} %</span> · `:''}<span class="goldtxt">${fmt(M.gold[1])} or</span> · Nexus <b>${Math.max(0,Math.round(M.hp[1]))}</b></span></div></div>
+   <div class="lanes">${LANES.map((L,i)=>{const a=M.me[i],b=M.foe[i];return `<div class="lane-r" id="ln${i}">
+     ${mini(a,0)}<div class="lp"><b>${Math.round(lanePow(0,i,ph))}</b>${arrow(PHM[cls(a)][p])}</div>
+     <div class="tw"><div class="twb"><i style="width:${M.tw[0][i]}%"></i></div><span>${L}</span><div class="twb foe"><i style="width:${M.tw[1][i]}%"></i></div></div>
+     <div class="lp r">${arrow(PHM[cls(b)][p])}<b>${Math.round(lanePow(1,i,ph))}</b></div>${mini(b,1)}</div>`}).join('')}</div>
+   ${M.stage==='pick'?`<h3 class="tach">Ta tactique pour la ${PHN[ph].toLowerCase()}</h3>
+   <div class="tactics">${M.hand.map((h,k)=>`<button class="tac" data-t="${k}"><i>${TAC[h.k].ic}</i><b>${TAC[h.k].n}${h.l!=null?' '+LANES[h.l]:''}</b><span>${TAC[h.k].d(h.l)}</span></button>`).join('')}</div>
+   ${u?`<label class="ultbtn ${M.ult?'used':''}"><input type="checkbox" id="ultc" ${M.ult?'disabled':''}><span><b>Ultime · ${esc(champ(u.c).name)}</b> ${M.ult?'(déjà utilisée)':`×${u.c.t>=4?'2,2':'1,8'} sur ${LANES[u.i]} pendant cette phase`}</span></label>`:'<p class="small mute" style="text-align:center">Aucune Légendaire dans ton équipe : pas d\'Ultime.</p>'}`:''}
+   ${M.stage==='resolving'?`<h3 class="tach pulse">Combat en cours…</h3>`:''}
+   ${M.stage==='end'?endHTML():''}
+   <div class="log" id="log">${M.log.slice(-8).map(l=>`<div>${l}</div>`).join('')}</div></div>`;
+  if(M.stage==='pick')$('app').querySelector('.tactics').onclick=e=>{const b=e.target.closest('[data-t]');if(b){M.ultNow=!!($('ultc')&&$('ultc').checked);sfx('click');resolvePhase(M.hand[+b.dataset.t])}};
+  if(M.stage==='end')$('again').onclick=()=>{MATCH=null;rerender()};
+}
+const ultOf=M=>M.me.map((c,i)=>({c,i})).filter(x=>x.c.t>=3).sort((a,b)=>b.c.t-a.c.t)[0];
+function startGame(){const M=MATCH;M.mySyn=synergies(M.me,st.team).reduce((a,x)=>a+x.v,0);M.foeSyn=rnd(0,.1)+Math.min(.12,M.s*.004);M.stage='pick';M.log.push(M.ban?`Tu bannis <b>${esc(champ(M.ban).name)}</b>.`:'Aucun ban.');M.log.push('Bienvenue dans la Faille !');rerender()}
+const contest=(a,b)=>a*rnd(.85,1.15)>=b*rnd(.85,1.15);
+function resolvePhase(myT){
+  const M=MATCH,ph=Math.min(M.ph,4);
+  const foeT={k:pick(Object.keys(TAC).filter(k=>TAC[k].ph.includes(ph))),l:pick([0,2,3])};
+  M.stage='resolving';
+  const T=[myT,foeT],mods=[0,1].map(()=>({lane:[1,1,1,1,1],tower:[1,1,1,1,1],taken:1,out:1})),L=[];
+  const nm=t=>`<b>${TAC[t.k].n}${t.k==='gank'?' '+LANES[t.l]:''}</b>`;
+  L.push(`<span class="ph">${PHN[ph]}</span> Tu joues ${nm(myT)} · l'adversaire joue ${nm(foeT)}.`);
+  const P=(side,i)=>lanePow(side,i,ph);
+  const best=s=>{let bi=0;for(let i=1;i<5;i++)if(P(s,i)>P(s,bi))bi=i;return bi};
+  for(const s of [0,1]){
+    const t=T[s],o=1-s,me=s?M.foe:M.me,them=s?M.me:M.foe,who=s?"l'adversaire":'toi';
+    if(T[o].k==='ward'&&t.k!=='ward'){L.push(`La vision ${s?'de ton équipe':'adverse'} contre ${nm(t)} !`);continue}
+    switch(t.k){
+      case 'gank':mods[s].lane[t.l]*=1.35;mods[s].lane[1]*=.8;break;
+      case 'drake':{const w=contest(P(s,1)+P(s,4),P(o,1)+P(o,4)),ws=w?s:o;M.perm[ws]+=.08;if(ws===0){bump('drake');st.stats.drake++}L.push(`Dragon : ${ws===0?'<b class="g">ton équipe le sécurise</b>':'<b class="r">l\'adversaire le vole</b>'} (+8 %).`);break}
+      case 'herald':{const bi=best(s);mods[s].tower[bi]*=2;L.push(`Le Héraut charge sur ${LANES[bi]} pour ${who}.`);break}
+      case 'farm':M.gold[s]+=1200;mods[s].out*=.7;mods[s].taken*=.7;break;
+      case 'invade':{const w=contest(P(s,1),P(o,1));if(w){M.gold[s]+=700;mods[o].lane[1]*=.75}L.push(`Invade ${w?'<b class="'+(s?'r':'g')+'">réussie</b>':'ratée'} pour ${who}.`);break}
+      case 'split':{const bi=best(s);for(let i=0;i<5;i++)mods[s].tower[i]*=i===bi?1.7:.85;L.push(`${s?"L'adversaire":'Tu'} split push sur ${LANES[bi]}.`);break}
+      case 'tf':{let a=0,b=0;for(let i=0;i<5;i++){a+=P(s,i)*(cls(me[i])==='Tank'?1.25:1);b+=P(o,i)*(cls(them[i])==='Tank'?1.25:1)}const w=contest(a,b),ws=w?s:o,lo=1-ws,dmg=22*mods[lo].taken;M.hp[lo]-=dmg;L.push(`Teamfight : <b class="${ws===0?'g':'r'}">${ws===0?'ACE pour ton équipe':"l'adversaire gagne le fight"}</b> · Nexus -${Math.round(dmg)}.`);break}
+      case 'baron':{let a=0,b=0;for(let i=0;i<5;i++){a+=P(s,i);b+=P(o,i)}const w=contest(a,b),ws=w?s:o;M.perm[ws]+=w?.25:.1;L.push(`Baron Nashor : ${ws===0?'<b class="g">ton équipe l\'obtient</b>':'<b class="r">l\'adversaire l\'obtient</b>'} !`);break}
+      case 'def':mods[s].taken*=.5;break;
+    }
+  }
+  let ultLane=-1;
+  if(M.ultNow&&!M.ult){const u=ultOf(M);if(u){M.ult=true;ultLane=u.i;mods[0].lane[u.i]*=u.c.t>=4?2.2:1.8;L.push(`<b class="gold-t">ULTIME</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`);bump('ult');st.stats.ult++;sfx('ult')}}
+  if(ph>=1&&!M.foeUlt&&Math.random()<.35+ph*.15){const u=M.foe.map((c,i)=>({c,i})).filter(x=>x.c.t>=3)[0];if(u){M.foeUlt=true;mods[1].lane[u.i]*=1.8;L.push(`<b class="r">ULTIME adverse</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`)}}
+  M.log.push(...L);M.ultNow=false;
+  rerender();
+  const fast=reduced(),step=fast?0:560;
+  [0,1,2,3,4].forEach(i=>setTimeout(()=>{
+    if(M.hp[0]<=0||M.hp[1]<=0)return;
+    const a=P(0,i)*mods[0].lane[i]*rnd(.85,1.15),b=P(1,i)*mods[1].lane[i]*rnd(.85,1.15);
+    const da=Math.max(3,10+(a-b)*.75)*mods[0].out*mods[0].tower[i]*mods[1].taken,db=Math.max(3,10+(b-a)*.75)*mods[1].out*mods[1].tower[i]*mods[0].taken;
+    const hit=(side,d)=>{const tw=M.tw[side],over=Math.max(0,d-tw[i]);tw[i]=Math.max(0,tw[i]-d);if(over)M.hp[side]-=over*.8};
+    hit(1,da);hit(0,db);
+    const w=a>=b?0:1;M.gold[w]+=300;
+    const row=$('ln'+i);
+    if(row){row.classList.add(w?'lost':'won','fight');const bars=row.querySelectorAll('.twb i');bars[0].style.width=M.tw[0][i]+'%';bars[1].style.width=M.tw[1][i]+'%';
+      floatTxt(row.querySelector('.twb.foe'),'-'+Math.round(da),'#ffb3b3');floatTxt(row.querySelector('.twb'),'-'+Math.round(db),'#ffb3b3');
+      if(i===ultLane){const r=row.getBoundingClientRect();burst(r.left+90,r.top+r.height/2,'#ffd35e',36,150)}
+      if(M.tw[1][i]===0&&!row.dataset.fell){row.dataset.fell=1;const r=row.querySelector('.twb.foe').getBoundingClientRect();burst(r.left+r.width/2,r.top,'#2bd47d',20,90)}}
+    sfx('hit');
+    const nex=$('app').querySelectorAll('.nex i');if(nex[0]){nex[0].style.width=Math.max(0,M.hp[0])+'%';nex[1].style.width=Math.max(0,M.hp[1])+'%'}
+  },step*(i+1)));
+  setTimeout(()=>{
+    M.log.push(`Score des Nexus : <b>${Math.max(0,Math.round(M.hp[0]))}</b> – <b>${Math.max(0,Math.round(M.hp[1]))}</b>`);
+    if(M.hp[0]<=0||M.hp[1]<=0||M.ph>=4)finishMatch(M.hp[1]<=0||(M.hp[0]>0&&M.hp[0]>=M.hp[1]));
+    else{M.ph++;M.hand=hand(M.ph);M.stage='pick';rerender()}
+  },step*6+(fast?0:250));
+}
+function finishMatch(win){
+  const M=MATCH,s0=st.rank.s,ti0=tierOf(s0);
   st.stats.games++;bump('play');
   let lp,msg='',up=false;
-  const ti0=tierOf(s0);
-  if(win){st.stats.wins++;bump('win');st.rank.streak++;lp=18+Math.floor(rnd(0,9))+(st.rank.streak>=3?4:0);st.rank.lp+=lp;st.ess+=20+ti0*10;
-    while(st.rank.lp>=needLP(st.rank.s)){
-      const s=st.rank.s,leaving=s>=28||s%4===3;
+  if(win){st.stats.wins++;bump('win');st.rank.streak++;lp=18+Math.floor(rnd(0,9))+(st.rank.streak>=3?4:0);st.rank.lp+=lp;st.ess+=20+ti0*10;addXP(20);
+    while(st.rank.lp>=needLP(st.rank.s)){const s=st.rank.s,leaving=s>=28||s%4===3;
       if(leaving&&!tierDone(tierOf(s))){st.rank.lp=needLP(s);msg=`Promotion bloquée : termine les missions ${TIERS[tierOf(s)].n} !`;break}
-      st.rank.lp-=needLP(s);st.rank.s++;up=true;
-    }
-  }else{st.rank.streak=0;lp=-(13+Math.floor(rnd(0,7)));st.rank.lp=Math.max(0,st.rank.lp+lp)}
-  if(st.rank.s>st.rank.peak){
-    for(let s=st.rank.peak+1;s<=st.rank.s;s++){const ti=tierOf(s),newTier=tierOf(s-1)!==ti;st.ess+=newTier?400*(ti+1):100*(ti+1);if(newTier)st.bonus+=5}
-    st.rank.peak=st.rank.s;
-  }
+      st.rank.lp-=needLP(s);st.rank.s++;up=true}
+  }else{st.rank.streak=0;lp=-(13+Math.floor(rnd(0,7)));st.rank.lp=Math.max(0,st.rank.lp+lp);addXP(8)}
+  if(st.rank.s>st.rank.peak){for(let s=st.rank.peak+1;s<=st.rank.s;s++){const ti=tierOf(s),nt=tierOf(s-1)!==ti;st.ess+=nt?400*(ti+1):100*(ti+1);if(nt)st.bonus+=5}st.rank.peak=st.rank.s}
   save();
-  const name=pick(FOES),tierUp=tierOf(st.rank.s)>ti0;
-  MATCH={me,foe,lanes,win,lp,name,msg,up,tierUp};
-  rerender();
-  const m=$('match');
-  m.innerHTML=`<div class="match"><p class="small mute" style="text-align:center">Contre <b style="color:var(--ink)">${esc(name)}</b> · ${rankLabel(s0)}</p>${lanes.map((x,i)=>`<div class="lanerow ${x.w?'w':'l'}"><div class="side l"><img src="${img(me[i])}" alt=""><div><b>${esc(champ(me[i]).name)}</b><div class="small mute">${Math.round(x.a)}</div></div></div><div class="vs">${LANES[i]}</div><div class="side r"><img src="${img(foe[i])}" alt=""><div><b>${esc(champ(foe[i]).name)}</b><div class="small mute">${Math.round(x.b)}</div></div></div></div>`).join('')}<div id="res"></div></div>`;
-  const rows=m.querySelectorAll('.lanerow'),fast=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  rows.forEach((r,i)=>setTimeout(()=>r.classList.add('on'),fast?0:350+i*550));
-  setTimeout(()=>{
-    $('res')&&($('res').innerHTML=`<div class="result ${win?'win':'lose'}">${win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">${wins}/5 voies gagnées · ${lp>0?'+':''}${lp} LP${win?` · +${20+ti0*10} Essence`:''}</div></div>${msg?`<p class="pinned small" style="margin-top:10px">${esc(msg)}</p>`:''}`);
-    if(up)celebrate();
-  },fast?0:350+5*550);
+  Object.assign(M,{stage:'end',win,lp,msg,up});
+  sfx(win?'win':'lose');rerender();
+  if(win&&!reduced()){const r=$('app').querySelector('.result').getBoundingClientRect();burst(r.left+r.width/2,r.top+30,'#2bd47d',44,280)}
+  checkUnlocks();if(up)setTimeout(celebrate,1000);else setTimeout(flushUnlocks,1200);
 }
+function endHTML(){const M=MATCH;return `<div class="result ${M.win?'win':'lose'}">${M.win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">${M.lp>0?'+':''}${M.lp} LP${M.win?` · +${20+tierOf(M.s)*10} Essence`:''} · ${rankLabel(st.rank.s)} · ${st.rank.lp} LP</div></div>${M.msg?`<p class="pinned small" style="margin-top:10px">${esc(M.msg)}</p>`:''}<div class="row" style="justify-content:center;margin-top:12px"><button class="gold big" id="again">Retour à l'Arène</button></div>`}
 function celebrate(){
-  const s=st.rank.s,ti=tierOf(s);
-  openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:200px">${emblem(ti,1)}</div><p class="mute">Promotion !</p><h1>${rankLabel(s)}</h1><p>${tierOf(s-1)!==ti?`Nouveau palier : <b>+${fmt(400*(ti+1))} Essence</b> et <b>+5 énergie bonus</b>. De nouvelles missions de rang sont disponibles.`:`+${fmt(100*(ti+1))} Essence bleue`}</p><button class="gold" id="cOk">Continuer</button></div>`);
-  $('cOk').onclick=closeModal;
+  const s=st.rank.s,ti=tierOf(s);sfx('r4');
+  openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:200px" class="emb glowup">${emblem(ti)}</div><p class="mute">Promotion !</p><h1>${rankLabel(s)}</h1><p>${tierOf(s-1)!==ti?`Nouveau palier : <b>+${fmt(400*(ti+1))} Essence</b> et <b>+5 énergie bonus</b>. De nouvelles missions de rang sont disponibles.`:`+${fmt(100*(ti+1))} Essence bleue`}</p><button class="gold" id="cOk">Continuer</button></div>`);
+  $('cOk').onclick=()=>{closeModal();setTimeout(flushUnlocks,300)};
 }
+
+/* ================= PARTENAIRE ================= */
+function partnerUnlocked(k){
+  sfx('r4');
+  openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:220px" class="hatch">${ART.partner(k,0,{cls:'bob'})}</div><p class="mute">Nouveau partenaire !</p><h1>${ART.SP[k].name}</h1><p><b>${PART[k].bonus}</b> · ${PART[k].desc(1)}. Il gagne de l'XP quand tu joues, débloque des quêtes et des skins en montant de niveau.</p><button class="gold big" id="pOk">Voir mon partenaire</button></div>`);
+  $('pOk').onclick=()=>{closeModal();go('partenaire')};
+}
+VIEWS.partenaire=()=>{
+  const a=act();
+  $('app').innerHTML=`<div class="view-head"><div><h1>Tes <em>partenaires</em></h1><p>Ton partenaire actif gagne de l'XP à chaque booster, match et quête, et son bonus grandit avec son niveau. Tous les 5 niveaux, tu gagnes +1 énergie max. Chaque partenaire a ses quêtes, qui se débloquent au fil des niveaux.</p></div></div>
+  <div class="plist">${Object.keys(PART).map(k=>{const un=st.partner.un[k],L=plevel(st.partner.xp[k]||0),sk=st.partner.skin[k]||0,c=pqCur(k);return `<section class="panel pcard ${k===a?'active':''} ${un?'':'locked'}">
+    <div class="pstage">${un?ART.partner(k,sk,{cls:'bob'}):`<div class="egg"></div>`}</div>
+    <div class="pinfo"><div class="row" style="justify-content:space-between"><h2>${un?ART.SP[k].name:'Œuf mystérieux'}</h2>${un?`<span class="pill">Niv. ${L.l}</span>`:''}</div>
+    ${un?`<div class="bar" style="margin:10px 0 4px"><i style="width:${L.need?L.xp/L.need*100:100}%;background:linear-gradient(90deg,var(--hex),#9ffff6)"></i></div><p class="small mute">${L.need?`${L.xp} / ${L.need} XP`:'Niveau max'}</p>
+      <p style="margin:12px 0"><b>${PART[k].bonus}</b> · ${PART[k].desc(L.l)}</p>
+      <div class="pq">${c&&c.done?'<b>✔ Toutes les quêtes sont terminées !</b>':c?`<div class="row" style="justify-content:space-between"><span class="small mute">Quête ${c.i+1}/${PQ[k].length}</span>${c.locked?`<span class="small mute">🔒 Niveau ${c.q.lv}</span>`:''}</div><b>${esc(c.q.txt)}</b><div class="row" style="justify-content:space-between;margin-top:6px"><div class="bar" style="flex:1"><i style="width:${c.p/c.q.n*100}%;background:linear-gradient(90deg,#f0d58c,#c89b3c)"></i></div><span class="small">${c.p}/${c.q.n}</span>${c.ok?`<button class="gold claim" data-pq="${k}">Réclamer</button>`:''}</div><span class="small mute">Récompense : 100 XP · 150 Essence · 1 énergie</span>`:''}</div>
+      <div class="skins">${ART.SKINS.map((s,i)=>`<button class="skin ${i===sk?'sel':''}" data-sk="${k}:${i}" ${L.l<s.lv?'disabled':''} title="${s.n}">${ART.partner(k,i)}<span>${L.l<s.lv?`🔒 Niv. ${s.lv}`:esc(s.n)}</span></button>`).join('')}</div>
+      <div class="row" style="margin-top:14px">${k===a?'<span class="pill" style="color:var(--hex)">✔ Partenaire actif</span>':`<button class="gold" data-act="${k}">Choisir comme partenaire</button>`}</div>`
+    :`<p class="mute" style="margin-top:10px">🔒 ${PART[k].unlock}</p><p class="small mute" style="margin-top:6px">Bonus : ${PART[k].bonus}</p>`}
+    </div></section>`}).join('')}</div>`;
+  $('app').querySelector('.plist').onclick=e=>{
+    const s=e.target.closest('[data-sk]');if(s&&!s.disabled){const [k,i]=s.dataset.sk.split(':');st.partner.skin[k]=+i;save();sfx('click');rerender()}
+    const b=e.target.closest('[data-act]');if(b){st.partner.active=b.dataset.act;save();sfx('level');rerender()}
+    const q=e.target.closest('[data-pq]');if(q){pqClaim(q.dataset.pq);sfx('r3');const r=q.getBoundingClientRect();burst(r.left+r.width/2,r.top,'#f0d58c',24,110);toast('Quête terminée : +100 XP · +150 Essence · +1 énergie');rerender()}
+  };
+};
 
 /* ================= MISSIONS ================= */
 VIEWS.missions=()=>{
   const ti=tierOf(st.rank.s),d=dailyState();
   $('app').innerHTML=`<div class="view-head"><div><h1>Missions</h1><p>Les missions de rang débloquent ta promotion vers le palier suivant de l'Arène. Les quêtes du jour se renouvellent à minuit.</p></div></div>
   <h2 style="margin-bottom:12px">Quêtes du jour</h2>
-  <div class="daily">${d.ids.map(id=>{const q=DAILY.find(x=>x.id===id),p=Math.min(d.prog[q.k]||0,q.n),ok=p>=q.n,cl=d.claimed[id];return `<div class="mis ${cl?'done':''}"><span class="ck">${cl?'✓':''}</span><div><b>${esc(q.txt)}</b><div class="small mute">+120 Essence · +1 énergie</div></div>${ok&&!cl?`<button class="gold claim" data-d="${id}">Réclamer</button>`:`<span class="pr">${p}/${q.n}</span>`}<div class="bar mbar"><i style="width:${p/q.n*100}%"></i></div></div>`}).join('')}</div>
+  <div class="daily">${d.ids.map(id=>{const q=DAILY.find(x=>x.id===id),p=Math.min(d.prog[q.k]||0,q.n),ok=p>=q.n,cl=d.claimed[id];return `<div class="mis ${cl?'done':''}"><span class="ck">${cl?'✓':''}</span><div><b>${esc(q.txt)}</b><div class="small mute">+120 Essence · +1 énergie · +30 XP partenaire</div></div>${ok&&!cl?`<button class="gold claim" data-d="${id}">Réclamer</button>`:`<span class="pr">${p}/${q.n}</span>`}<div class="bar mbar"><i style="width:${p/q.n*100}%"></i></div></div>`}).join('')}</div>
   <h2 style="margin:32px 0 12px">Missions de rang</h2>
-  <div class="tiers">${TIERS.map((T,t)=>{const lock=t>ti;return `<div class="panel tier ${lock?'locked':''}">${emblem(t)}<div><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="font-size:20px">${T.n}</h3><span class="small mute">${lock?'🔒 Atteins ce palier pour débloquer':tierDone(t)?'✔ Promotion débloquée':`${MIS[t].filter(misDone).length}/3 · requis pour la promotion`}</span></div>
+  <div class="tiers">${TIERS.map((T,t)=>{const lock=t>ti;return `<div class="panel tier ${lock?'locked':''}"><div class="emb">${emblem(t)}</div><div><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="font-size:20px">${T.n}</h3><span class="small mute">${lock?'🔒 Atteins ce palier pour débloquer':tierDone(t)?'✔ Promotion débloquée':`${MIS[t].filter(misDone).length}/3 · requis pour la promotion`}</span></div>
     <div class="mlist">${MIS[t].map((m,i)=>{const [a,b]=misProg(m),ok=a>=b,cl=st.claimed[t+'-'+i];return `<div class="mis ${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><div>${lock&&m.t==='card'?'Trouve une carte secrète…':misText(m)}<div class="small mute">+${misReward(t)} Essence</div></div>${!lock&&ok&&!cl?`<button class="gold claim" data-m="${t}-${i}">Réclamer</button>`:`<span class="pr">${cl?'Réclamée':`${fmt(Math.min(a,b))}/${fmt(b)}`}</span>`}${!ok?`<div class="bar mbar"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`:''}</div>`}).join('')}</div></div></div>`}).join('')}</div>`;
   $('app').onclick=e=>{
-    const b=e.target.closest('[data-m]');if(b&&view==='missions'){st.claimed[b.dataset.m]=1;st.ess+=misReward(+b.dataset.m.split('-')[0]);save();toast('Récompense récupérée !');rerender()}
-    const q=e.target.closest('[data-d]');if(q&&view==='missions'){const d=dailyState();d.claimed[q.dataset.d]=1;st.ess+=120;st.bonus+=1;save();toast('+120 Essence · +1 énergie');rerender()}
+    if(view!=='missions')return;
+    const b=e.target.closest('[data-m]');if(b){st.claimed[b.dataset.m]=1;st.ess+=misReward(+b.dataset.m.split('-')[0]);save();sfx('level');const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top,'#f0d58c',18,90);toast('Récompense récupérée !');rerender()}
+    const q=e.target.closest('[data-d]');if(q){const d=dailyState();d.claimed[q.dataset.d]=1;st.ess+=120;st.bonus+=1;addXP(30);save();sfx('level');toast('+120 Essence · +1 énergie');rerender()}
   };
 };
 
 /* ================= JEUX ================= */
-let G=null;
-const GMAX=5;
+let G=null;const GMAX=5;
 function newRound(){
-  const pool=CARDS.filter(c=>!c.fb);const c=pick(pool),ch=champ(c);
-  const others=[...new Set(CH.filter((x,i)=>i!==c.ch&&x.tags[0]===ch.tags[0]).map(x=>x.name))].sort(()=>Math.random()-.5).slice(0,3);
-  G={c,opts:[ch.name,...others].sort(()=>Math.random()-.5),z:0,x:rnd(20,80),y:rnd(15,55),done:false};
+  const c=pick(CARDS.filter(c=>!c.fb)),ch=champ(c);
+  const others=shuffle([...new Set(CH.filter((x,i)=>i!==c.ch&&x.tags[0]===ch.tags[0]).map(x=>x.name))]).slice(0,3);
+  G={c,opts:shuffle([ch.name,...others]),z:0,x:rnd(20,80),y:rnd(15,55),done:false};
 }
 VIEWS.jeux=()=>{
   const day=today();if(st.guess.day!==day)st.guess={day,n:0};
   if(!G)newRound();
-  const left=GMAX-st.guess.n,Z=[700,380,200],rew=[60,35,15];
-  const z=G.done?100:Z[G.z];
+  const left=GMAX-st.guess.n,Z=[700,380,200],rew=[60,35,15],z=G.done?100:Z[G.z];
   $('app').innerHTML=`<div class="view-head"><div><h1>Mini-<em>jeux</em></h1><p>Devine le champion à partir d'un zoom sur son splash art. Moins tu dézoomes, plus tu gagnes.</p></div></div>
   <section class="games">
     <div class="panel">
@@ -450,7 +660,7 @@ VIEWS.jeux=()=>{
       <div class="zoomimg" style="background-image:url('${splash(G.c)}');background-size:${z}%;background-position:${G.done?'center':G.x+'% '+G.y+'%'}"></div>
       ${left<=0&&!G.done?`<p class="pinned" style="margin-top:12px">Reviens demain pour 5 nouvelles manches !</p>`:`
       <div class="choices">${G.opts.map(o=>`<button class="ghost ${G.done?(o===champ(G.c).name?'ok':o===G.pickd?'ko':''):''}" data-g="${esc(o)}" ${G.done?'disabled':''}>${esc(o)}</button>`).join('')}</div>
-      <div class="row" style="margin-top:12px;justify-content:space-between">${G.done?`<p>${G.pickd===champ(G.c).name?`✔ Bravo ! C'était <b>${esc(G.c.name)}</b> · +${rew[G.z]} Essence`:`✘ C'était <b>${esc(G.c.name)}</b>`}</p><button class="gold" id="gNext" ${left<=0?'disabled':''}>${left<=0?'Terminé pour aujourd\'hui':'Manche suivante'}</button>`:`<span class="small mute">Gain actuel : <span class="ess"></span> ${rew[G.z]}</span><button class="ghost" id="gZoom" ${G.z>=2?'disabled':''}>Dézoomer</button>`}</div>`}
+      <div class="row" style="margin-top:12px;justify-content:space-between">${G.done?`<p>${G.pickd===champ(G.c).name?`✔ Bravo ! C'était <b>${esc(G.c.name)}</b> · +${rew[G.z]} Essence`:`✘ C'était <b>${esc(G.c.name)}</b>`}</p><button class="gold" id="gNext" ${left<=0?'disabled':''}>${left<=0?"Terminé pour aujourd'hui":'Manche suivante'}</button>`:`<span class="small mute">Gain actuel : <span class="ess"></span> ${rew[G.z]}</span><button class="ghost" id="gZoom" ${G.z>=2?'disabled':''}>Dézoomer</button>`}</div>`}
     </div>
     <div class="panel" style="display:grid;gap:14px">
       <h2>Sauvegarde</h2>
@@ -460,47 +670,50 @@ VIEWS.jeux=()=>{
       <textarea id="imp" placeholder="Colle un code de sauvegarde ici…"></textarea>
       <div class="row"><button class="ghost" id="ld">Importer</button><button class="ghost" id="rs" style="color:var(--red)">Réinitialiser</button></div>
       <h2 style="margin-top:8px">Statistiques</h2>
-      <p class="small">${st.stats.open} boosters ouverts · ${fmt(cntTotal())} cartes différentes · ${st.stats.wins} victoires · ${st.stats.guess} champions devinés · ${st.stats.craft} cartes fabriquées</p>
+      <p class="small">${st.stats.open} boosters ouverts · ${fmt(cntTotal())} cartes différentes · ${st.stats.leg} Légendaires+ tirées · ${st.stats.wins} victoires · ${st.stats.guess} champions devinés · ${st.stats.craft} cartes fabriquées</p>
     </div>
   </section>`;
   $('sv').value=btoa(unescape(encodeURIComponent(JSON.stringify(st))));
   $('cp').onclick=()=>{navigator.clipboard.writeText($('sv').value).then(()=>toast('Code copié !'),()=>{$('sv').select();toast('Sélectionne et copie le texte')})};
-  $('ld').onclick=()=>{try{const x=JSON.parse(decodeURIComponent(escape(atob($('imp').value.trim()))));if(!x.own)throw 0;st={...fresh(),...x};save();toast('Sauvegarde importée !');rerender()}catch(e){toast('Code invalide')}};
-  $('rs').onclick=()=>{if($('rs').dataset.ok){localStorage.removeItem(KEY);st=fresh();save();toast('Partie réinitialisée');rerender()}else{$('rs').dataset.ok=1;$('rs').textContent='Sûr ? Re-clique pour tout effacer'}};
+  $('ld').onclick=()=>{try{const x=JSON.parse(decodeURIComponent(escape(atob($('imp').value.trim()))));if(!x.own)throw 0;st=load(x);save();toast('Sauvegarde importée !');rerender()}catch(e){toast('Code invalide')}};
+  $('rs').onclick=()=>{if($('rs').dataset.ok){localStorage.removeItem(KEY);st=fresh();save();MATCH=null;toast('Partie réinitialisée');rerender()}else{$('rs').dataset.ok=1;$('rs').textContent='Sûr ? Re-clique pour tout effacer'}};
   const ch=$('app').querySelector('.choices');
-  if(ch)ch.onclick=e=>{const b=e.target.closest('[data-g]');if(!b||G.done)return;G.done=true;G.pickd=b.dataset.g;st.guess.n++;if(G.pickd===champ(G.c).name){st.ess+=rew[G.z];st.stats.guess++;bump('guess')}save();rerender()};
+  if(ch)ch.onclick=e=>{const b=e.target.closest('[data-g]');if(!b||G.done)return;G.done=true;G.pickd=b.dataset.g;st.guess.n++;if(G.pickd===champ(G.c).name){st.ess+=rew[G.z];st.stats.guess++;bump('guess');addXP(6);sfx('r2')}else sfx('lose');save();rerender()};
   if($('gZoom'))$('gZoom').onclick=()=>{G.z++;rerender()};
   if($('gNext'))$('gNext').onclick=()=>{newRound();rerender()};
 };
 
 /* ================= CLAVIER & TIMERS ================= */
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeModal()}
+  if(e.key==='Escape')closeModal();
   if(e.key!==' '||e.target.closest('input,textarea,select,button'))return;
   const r=$('reveal');
-  if(r&&r.classList.contains('on')){e.preventDefault();($('rNext')||$('rDone')).click();return}
+  if(r&&r.classList.contains('on')){e.preventDefault();if(!REV.multi&&!REV.flipped&&REV.flip)REV.flip();else{const b=$('rNext')||$('rDone');if(b)b.click()}return}
   if(view==='boosters'&&!$('modal').classList.contains('on')){e.preventDefault();openPacks(1)}
 });
-setInterval(()=>{const e0=st.en,t0=st.tk;regen();if(st.en!==e0||st.tk!==t0){save();if(view==='boosters'||view==='arena')rerender()}hud();tickEn();const t=$('tkNext');if(t)t.textContent=st.tk<MAXT?`+1 dans ${mmss(TREG-(Date.now()-st.tkT))}`:''},1000);
+setInterval(()=>{const e0=st.en,t0=st.tk;regen();if(st.en!==e0||st.tk!==t0){save();if(view==='boosters'&&!($('reveal')&&$('reveal').classList.contains('on')))rerender();else if(view==='arena'&&!MATCH)rerender()}hud();tickEn();tickTk()},1000);
 
 /* ================= DÉMARRAGE ================= */
 function welcome(){
   openModal(`<div style="display:grid;gap:14px;padding:6px"><h1>Bienvenue sur <em>HexPocket</em></h1>
   <p>Collectionne les <b>${fmt(CARDS.length)} cartes</b> : chaque skin de chaque champion de League of Legends, rangé par région de Runeterra.</p>
-  <ul style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Boosters</b> — 6 cartes, la rareté suit le vrai tier du skin (Épique, Légendaire, Mythique, Ultime…).</li><li><b>Arène</b> — compose une équipe de 5 et grimpe d'Iron IV à Challenger.</li><li><b>Missions</b> — chaque palier a ses missions, à finir pour être promu.</li><li><b>Atelier</b> — clique sur une carte manquante de ta collection pour la fabriquer avec ton Essence bleue.</li></ul>
-  <p class="mute small">Cadeau de bienvenue : 300 Essence et 3 énergies bonus.</p><button class="gold" id="wOk">C'est parti</button></div>`);
-  $('wOk').onclick=()=>{st.seen=true;save();closeModal()};
+  <ul style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Boosters</b> : 6 cartes, et une Légendaire garantie au moins tous les 10 boosters. La rareté suit le vrai tier du skin.</li><li><b>Arène</b> : bannis, choisis tes tactiques, déclenche tes Ultimes et grimpe d'Iron IV à Challenger.</li><li><b>Partenaires</b> : ouvre 3 boosters pour faire éclore ton premier compagnon.</li><li><b>Missions</b> : chaque palier a les siennes, à terminer pour être promu.</li></ul>
+  <p class="mute small">Cadeau de bienvenue : 300 Essence et 3 énergies bonus. Le son se coupe avec 🔊 en haut.</p><button class="gold big" id="wOk">C'est parti</button></div>`);
+  $('wOk').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();setTimeout(flushUnlocks,300)};
 }
+function dailyGift(){const d=today();if(st.seen&&st.gift!==d){st.gift=d;st.bonus+=3;save();setTimeout(()=>toast('Cadeau du jour : +3 énergie bonus !'),700)}}
+document.documentElement.style.setProperty('--hexbg',ART.BACK);
 fetch('data.json').then(r=>r.json()).then(d=>{
-  D=d;V=d.v;REG=d.regions;LINES=d.lines;
+  V=d.v;REG=d.regions;LINES=d.lines;
   CH=d.champs.map(c=>({dd:c[0],name:c[1],title:c[2],tags:c[3],r:c[4]}));
   CARDS=d.cards.map(x=>({id:x[0],ch:x[1],num:x[2],name:x[3],t:x[4],lines:x[5],fb:x[6]||0}));
   CARDS.sort((a,b)=>CH[a.ch].name.localeCompare(CH[b.ch].name,'fr')||a.num-b.num);
   CARDS.forEach(c=>BYID[c.id]=c);
   BYREG=REG.map((_,i)=>CARDS.filter(c=>CH[c.ch].r===i));
   CARDS.forEach(c=>c.lines.forEach(l=>(BYLINE[l]=BYLINE[l]||[]).push(c)));
-  dailyState();
+  for(const k in st.partner.un)pqInit(k);
+  dailyState();dailyGift();
   go(location.hash.slice(1)||'boosters');
-  if(!st.seen)welcome();
+  checkUnlocks();if(!st.seen)welcome();else setTimeout(flushUnlocks,500);
 }).catch(err=>{$('app').innerHTML='<p class="loading">Impossible de charger les données du jeu. Recharge la page.</p>';console.error(err)});
 }
