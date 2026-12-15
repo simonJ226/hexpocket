@@ -93,7 +93,7 @@ main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
 .new{font-size:11px;background:var(--hex);color:#00201d;border-radius:6px;padding:2px 6px;font-weight:800}
 .grid6{display:grid;grid-template-columns:repeat(6,minmax(0,150px));gap:12px}
 .grid6.many{grid-template-columns:repeat(6,minmax(0,120px))}
-@media(max-width:1000px){.grid6{grid-template-columns:repeat(3,minmax(0,140px))}}
+@media(max-width:1000px){.grid6,.grid6.many{grid-template-columns:repeat(3,minmax(0,140px))}}
 .flash{position:fixed;inset:0;pointer-events:none;z-index:41;animation:flash .9s forwards}
 @keyframes flash{0%{opacity:.95}100%{opacity:0}}
 .burst{position:absolute;inset:-30%;border-radius:50%;z-index:-1;animation:burst 1.6s ease-out infinite}
