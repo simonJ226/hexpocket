@@ -528,7 +528,13 @@ function startGame(){const M=MATCH;M.mySyn=synergies(M.me,st.team).reduce((a,x)=
 const contest=(a,b)=>a*rnd(.85,1.15)>=b*rnd(.85,1.15);
 function resolvePhase(myT){
   const M=MATCH,ph=Math.min(M.ph,4);
-  const foeT={k:pick(Object.keys(TAC).filter(k=>TAC[k].ph.includes(ph))),l:pick([0,2,3])};
+  const fpool=Object.keys(TAC).filter(k=>TAC[k].ph.includes(ph));let fk=pick(fpool);
+  if(M.s>=8&&Math.random()<Math.min(.7,M.s*.025)){ // IA plus maligne en haut de l'échelle
+    if(M.hp[1]<M.hp[0]-15&&fpool.includes('def'))fk='def';
+    else if(ph>=2&&fpool.includes('baron')&&!M.perm[1])fk='baron';
+    else if(myT.k==='gank'||myT.k==='baron'||myT.k==='drake')fk='ward';
+  }
+  const foeT={k:fk,l:pick([0,2,3])};
   M.stage='resolving';
   const T=[myT,foeT],mods=[0,1].map(()=>({lane:[1,1,1,1,1],tower:[1,1,1,1,1],taken:1,out:1})),L=[];
   const nm=t=>`<b>${TAC[t.k].n}${t.k==='gank'?' '+LANES[t.l]:''}</b>`;
