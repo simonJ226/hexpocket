@@ -746,29 +746,46 @@ async function pullCloud(){
 }
 function account(){
   if(!SB){openModal(`<div class="acct"><h2>Comptes joueurs</h2><p>Les comptes arrivent très bientôt. En attendant, ta progression est sauvegardée dans ce navigateur : utilise l'export (onglet Jeux) pour la garder.</p></div>`);return}
-  if(USER){openModal(`<div class="acct"><h2>${esc(pseudoOf(USER))}</h2><p>Ta progression est sauvegardée en ligne automatiquement. Connecte-toi avec le même pseudo sur un autre appareil pour la retrouver.</p>
+  if(USER){openModal(`<div class="acct"><h2>${esc(pseudoOf(USER))}</h2><p>Ta progression est sauvegardée en ligne automatiquement. Connecte-toi avec ton e-mail sur un autre appareil pour la retrouver.</p>
     <p class="small mute">Statut : <span class="sync ${SYNC==='ok'?'ok':SYNC==='busy'?'busy':'err'}"></span> ${SYNC==='ok'?'synchronisé':SYNC==='busy'?'synchronisation…':'erreur de synchronisation'}</p>
     <div class="row"><button class="ghost" id="sNow">Synchroniser maintenant</button><button class="ghost" id="sOut">Se déconnecter</button></div></div>`);
     $('sNow').onclick=async()=>{await pushCloud();toast('Sauvegardé !')};
     $('sOut').onclick=async()=>{await pushCloud();await SB.auth.signOut();closeModal();toast('Déconnecté. Ta partie reste sur ce navigateur.')};return}
   let mode='up';
-  const draw=()=>{openModal(`<div class="acct"><h2>${mode==='up'?'Crée ton compte':'Connexion'}</h2>
-    <div class="tabs2"><button aria-pressed="${mode==='up'}" data-mode="up">Créer un compte</button><button aria-pressed="${mode==='in'}" data-mode="in">J'ai un compte</button></div>
-    <p class="small mute">${mode==='up'?'Juste un pseudo et un mot de passe. Ta progression actuelle sera rattachée à ton compte et retrouvable sur tous tes appareils.':'Retrouve ta progression sur cet appareil.'}</p>
-    <form id="af" class="acct"><label>Pseudo<input id="ap" autocomplete="username" maxlength="16" required pattern="[A-Za-z0-9_]{3,16}" placeholder="3 à 16 lettres, chiffres ou _"></label>
-    <label>Mot de passe<input id="aw" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}" minlength="6" required placeholder="6 caractères minimum"></label>
-    <div class="err" id="ae"></div><button class="gold big" type="submit">${mode==='up'?'Créer mon compte':'Se connecter'}</button></form></div>`);
+  const draw=()=>{openModal(`<div class="acct"><h2>${mode==='up'?'Crée ton compte':mode==='in'?'Connexion':'Mot de passe oublié'}</h2>
+    <div class="tabs2"><button aria-pressed="${mode==='up'}" data-mode="up">Créer un compte</button><button aria-pressed="${mode!=='up'}" data-mode="in">J'ai un compte</button></div>
+    <p class="small mute">${mode==='up'?'Ta progression actuelle sera rattachée à ton compte et retrouvable sur tous tes appareils.':mode==='in'?'Retrouve ta progression sur cet appareil.':'Entre ton e-mail : tu recevras un lien pour choisir un nouveau mot de passe.'}</p>
+    <form id="af" class="acct">
+    ${mode==='up'?`<label>Pseudo (affiché dans le jeu)<input id="ap" autocomplete="nickname" maxlength="16" required placeholder="3 à 16 lettres, chiffres ou _"></label>`:''}
+    <label>E-mail<input id="am" type="email" autocomplete="email" required placeholder="toi@exemple.fr"></label>
+    ${mode!=='reset'?`<label>Mot de passe<input id="aw" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}" minlength="6" required placeholder="6 caractères minimum"></label>`:''}
+    <div class="err" id="ae"></div><button class="gold big" type="submit">${mode==='up'?'Créer mon compte':mode==='in'?'Se connecter':'Envoyer le lien'}</button>
+    ${mode==='in'?'<button type="button" class="ghost" id="fg">Mot de passe oublié ?</button>':''}</form></div>`);
     $('mbox').querySelector('.tabs2').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;draw()}};
-    $('af').onsubmit=async e=>{e.preventDefault();const p=$('ap').value.trim(),w=$('aw').value;
-      if(!/^[A-Za-z0-9_]{3,16}$/.test(p)){$('ae').textContent='Pseudo : 3 à 16 lettres, chiffres ou _.';return}
-      $('ae').textContent='…';
-      const r=mode==='up'?await SB.auth.signUp({email:emailOf(p),password:w,options:{data:{pseudo:p}}}):await SB.auth.signInWithPassword({email:emailOf(p),password:w});
-      if(r.error){const m=r.error.message||'';$('ae').textContent=/registered|exists/i.test(m)?'Ce pseudo est déjà pris.':/Invalid login/i.test(m)?'Pseudo ou mot de passe incorrect.':/Password/i.test(m)?'Mot de passe trop court (6 caractères minimum).':'Erreur : '+m;return}
-      if(mode==='up'&&!r.data.session){$('ae').textContent="Compte créé, mais la confirmation par e-mail est activée côté serveur : préviens Simon.";return}
+    if($('fg'))$('fg').onclick=()=>{mode='reset';draw()};
+    $('af').onsubmit=async e=>{e.preventDefault();const E=$('ae'),mail=$('am').value.trim().toLowerCase();E.textContent='…';
+      if(mode==='reset'){const {error}=await SB.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname});E.textContent=error?(/rate|limit/i.test(error.message)?'Trop de demandes, réessaie dans une heure.':'Erreur : '+error.message):'Si un compte existe, un e-mail vient de partir. Pense à regarder tes spams.';return}
+      const w=$('aw').value;
+      if(mode==='up'){
+        const p=$('ap').value.trim();
+        if(!/^[A-Za-z0-9_]{3,16}$/.test(p)){E.textContent='Pseudo : 3 à 16 lettres, chiffres ou _.';return}
+        const ok=await SB.rpc('pseudo_dispo',{p});if(ok.error){E.textContent='Erreur : '+ok.error.message;return}
+        if(ok.data===false){E.textContent='Ce pseudo est déjà pris.';return}
+        const r=await SB.auth.signUp({email:mail,password:w,options:{data:{pseudo:p}}});
+        if(r.error){const m=r.error.message||'';E.textContent=/registered|exists/i.test(m)?'Un compte existe déjà avec cet e-mail : connecte-toi.':/Password/i.test(m)?'Mot de passe trop court (6 caractères minimum).':/invalid/i.test(m)?'Adresse e-mail invalide.':'Erreur : '+m;return}
+        if(!r.data.session){E.textContent='Compte créé ! Valide le lien reçu par e-mail puis connecte-toi.';return}
+      }else{
+        const r=await SB.auth.signInWithPassword({email:mail.includes('@')?mail:emailOf(mail),password:w});
+        if(r.error){E.textContent=/Invalid login/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':'Erreur : '+r.error.message;return}
+      }
       closeModal();sfx('level')};
   };draw();
 }
-if(SB){SB.auth.onAuthStateChange((ev,session)=>{const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)setTimeout(pullCloud,0);if(!u)setSync('off')})}
+function newPassword(){
+  openModal(`<div class="acct"><h2>Nouveau mot de passe</h2><form id="np" class="acct"><label>Nouveau mot de passe<input id="nw" type="password" autocomplete="new-password" minlength="6" required></label><div class="err" id="ne"></div><button class="gold big" type="submit">Enregistrer</button></form></div>`);
+  $('np').onsubmit=async e=>{e.preventDefault();const {error}=await SB.auth.updateUser({password:$('nw').value});if(error){$('ne').textContent='Erreur : '+error.message;return}closeModal();toast('Mot de passe changé !')};
+}
+if(SB){SB.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,600);const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)setTimeout(pullCloud,0);if(!u)setSync('off')})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&USER&&SYNC==='busy')pushCloud()});
 $('hAcct').onclick=account;
 
