@@ -57,7 +57,7 @@ const tReg=()=>TREG*(1-bonusOf('givre')*.02);
 function addXP(n){const a=act();if(!a)return;const before=lvOf(a);st.partner.xp[a]=(st.partner.xp[a]||0)+n;const after=lvOf(a);if(after>before){const sk=ART.SKINS.find(s=>s.lv===after),q=PQ[a].find(q=>q.lv===after);toast(`${ART.SP[a].name} passe niveau ${after} !${sk?` Skin « ${sk.n} » débloqué.`:''}${q?' Nouvelle quête !':''}`);sfx('level')}}
 function checkUnlocks(){for(const k in PART){if(!st.partner.un[k]&&PART[k].ok()){st.partner.un[k]=1;pqInit(k);if(!st.partner.active)st.partner.active=k;PEND.push(k)}}}
 const PEND=[];
-function flushUnlocks(){if(!PEND.length||$('modal').classList.contains('on')||($('reveal')&&$('reveal').classList.contains('on'))||(MATCH&&MATCH.stage!=='end'))return;partnerUnlocked(PEND.shift())}
+function flushUnlocks(){if(!PEND.length||REV.opening||$('modal').classList.contains('on')||($('reveal')&&$('reveal').classList.contains('on'))||(MATCH&&MATCH.stage!=='end'))return;partnerUnlocked(PEND.shift())}
 function pqInit(k){if(!st.partner.q[k])st.partner.q[k]={i:0,base:st.stats[PQ[k][0].k]||0}}
 function pqCur(k){const s=st.partner.q[k];if(!s)return null;const q=PQ[k][s.i];if(!q)return {done:true};const locked=lvOf(k)<q.lv;const p=Math.max(0,(st.stats[q.k]||0)-s.base);return {q,locked,p:Math.min(p,q.n),ok:!locked&&p>=q.n,i:s.i}}
 function pqClaim(k){const c=pqCur(k);if(!c||!c.ok)return;const s=st.partner.q[k];s.i++;const nq=PQ[k][s.i];s.base=nq?(st.stats[nq.k]||0):0;st.ess+=150;st.bonus+=1;const a=st.partner.active;st.partner.active=k;addXP(100);st.partner.active=a;save()}
@@ -235,11 +235,12 @@ function showCard(id){
   if(!DESC){loadDesc().then(()=>{if(!$('modal').classList.contains('on'))return;showCard(id)})}
   openModal(`<div class="detail"><div>${cardHTML(c,{eager:1,live:1,ghost:1})}<a class="btnlink ghost" style="margin-top:12px;justify-content:center" href="${splash(c)}" target="_blank" rel="noopener">Voir le splash art ↗</a></div><div>
     ${n?ficheHTML(c):`<div class="fiche locked" style="--fc:${R.c}"><span class="fstage">${gemHTML(c.t,'xs')}${R.k}</span><h2>Carte non découverte</h2><p class="mute">${esc(champ(c).name)} · ${esc(region(c))}. Ouvre des boosters ${esc(region(c))} ou fabrique-la à l'Atelier.</p></div>`}
-    <div class="row" style="margin-top:14px">${n?`<span class="pill">×${n} possédée${n>1?'s':''}</span><button class="ghost" id="dis" ${n<2?'disabled':''}>Désenchanter un doublon (+${R.ess*2})</button>`:`<button class="gold big" id="craft" ${st.ess<R.craft?'disabled':''}>Fabriquer · <span class="ess"></span> ${fmt(R.craft)}</button><span class="small mute">Tu as ${fmt(st.ess)}</span>`}</div>
+    <div class="row" style="margin-top:14px">${n?`<span class="pill">×${n} possédée${n>1?'s':''}</span><button class="ghost" id="vit">${(st.vitrine||[]).includes(c.id)?'★ Retirer de la vitrine':'☆ Mettre en vitrine'}</button><button class="ghost" id="dis" ${n<2?'disabled':''}>Désenchanter un doublon (+${R.ess*2})</button>`:`<button class="gold big" id="craft" ${st.ess<R.craft?'disabled':''}>Fabriquer · <span class="ess"></span> ${fmt(R.craft)}</button><span class="small mute">Tu as ${fmt(st.ess)}</span>`}</div>
   </div></div>`,1);
   tilt($('mbox').querySelector('.card'));
   if($('craft'))$('craft').onclick=()=>{if(st.ess<R.craft)return;st.ess-=R.craft;st.own[c.id]=1;st.stats.craft++;bump('craft');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;save();sfx(rs(c.t));const b=$('mbox').querySelector('.card').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,R.c,50,200);if(c.t>=5)confetti(R.c,60);toast(`${c.name} fabriquée !`);showCard(id);rerender()};
   if($('dis'))$('dis').onclick=()=>{if(owned(c)<2)return;st.own[c.id]--;st.ess+=R.ess*2;save();showCard(id);rerender()};
+  if($('vit'))$('vit').onclick=()=>{st.vitrine=st.vitrine||[];const i=st.vitrine.indexOf(c.id);if(i>=0)st.vitrine.splice(i,1);else{st.vitrine.unshift(c.id);st.vitrine=st.vitrine.slice(0,3)}save();sfx('click');toast(i>=0?'Retirée de ta vitrine':'Ajoutée à ta vitrine (visible dans le classement)');showCard(id);rerender()};
 }
 document.addEventListener('click',e=>{const el=e.target.closest('.card[data-id]');if(el&&!el.closest('.reveal,.nozoom,#mbox'))showCard(+el.dataset.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest){const el=e.target.closest('.card[data-id]');if(el&&!el.closest('.reveal,.nozoom,#mbox'))showCard(+el.dataset.id)}});
@@ -327,7 +328,7 @@ function openPacks(n){
   for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(st.set)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=Math.round(RAR[c.t].ess*essB);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id]})}}
   st.stats.open+=n;bump('open',n);checkUnlocks();addXP(10*n);save();
   const best=Math.max(...pull.map(p=>p.c.t));
-  REV={pull,i:0,multi:n>1,state:'up',best};
+  REV={pull,i:0,multi:n>1,state:'up',best,opening:true};
   if(pk&&!reduced()){
     const col=best>=4?RAR[best].c:ART.colors(REG[st.set]).a;
     pk.style.setProperty('--leak',col);pk.classList.add(best>=4?'godpack':'x');
@@ -478,6 +479,7 @@ VIEWS.collection=()=>{
     const items=CV.mode==='reg'?REG.map((r,i)=>({k:'r'+i,n:r,ic:sic(r),list:BYREG[i]})):lines.map(k=>({k:'l'+k,n:LINES[k],ic:`<img src="${img(BYLINE[k][0])}" alt="" loading="lazy">`,list:BYLINE[k]}));
     $('app').innerHTML=`<div class="view-head"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${Math.round(tot/CARDS.length*1000)/10} % du jeu</p></div>
     <div class="ctabs"><button class="ghost" aria-pressed="${CV.mode==='reg'}" data-m="reg">Extensions</button><button class="ghost" aria-pressed="${CV.mode==='line'}" data-m="line">Lignes de skins</button></div></div>
+    <div class="vitrine panel"><div><span class="fstage">Ta vitrine</span><h3>Tes 3 cartes préférées</h3><p class="small mute">Elles s'affichent à côté de ton pseudo dans le classement. Ouvre une carte et clique sur « Mettre en vitrine ».</p></div><div class="vslots">${[0,1,2].map(i=>{const id=(st.vitrine||[])[i],c=id&&BYID[id];return c&&owned(c)?cardHTML(c,{live:1}):'<div class="vempty">☆</div>'}).join('')}</div></div>
     <div class="rarbar">${RAR.map((R,t)=>{const all=CARDS.filter(c=>c.t===t).length,h=CARDS.filter(c=>c.t===t&&owned(c)).length;return `<div><span class="badge" style="--bc:${R.c}">${gemHTML(t,'s')}${R.k}</span><b>${h}</b><span class="mute small">/ ${all}</span></div>`}).join('')}</div>
     <div class="setlist">${items.map(it=>{const h=it.list.filter(owned).length,rdy=it.k[0]==='r'&&MS.some((m,k)=>msState(+it.k.slice(1),k)==='ready');return `<button data-k="${it.k}" class="${rdy?'rdy':''}">${it.ic}<div><b>${esc(it.n)}${rdy?' <span class="new">COFFRE</span>':''}</b><div class="small mute">${h} / ${it.list.length}${h===it.list.length?' · ✔ Complet':''}</div><div class="bar"><i style="width:${h/it.list.length*100}%"></i></div></div></button>`}).join('')}</div>`;
     $('app').querySelector('.ctabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){CV.mode=b.dataset.m;rerender()}};
@@ -595,8 +597,16 @@ async function board(force){
   const l=$('blist');if(!l)return;
   const rows=[...BOARD].sort((a,b)=>BT==='rang'?(b.rang-a.rang||b.lp-a.lp):(b.cartes-a.cartes)).slice(0,50);
   const me=USER&&pseudoOf(USER);
-  l.innerHTML=rows.length?rows.map((r,i)=>`<div class="brow ${r.pseudo===me?'me':''}"><span class="bpos ${i<3?'top'+i:''}">${i+1}</span><span class="bemb">${emblem(tierOf(r.rang))}</span><b>${esc(r.pseudo)}</b><span class="mute small">${rankLabel(r.rang)} · ${r.lp} LP</span><span class="bval">${BT==='rang'?r.victoires+' V':fmt(r.cartes)+' cartes'}</span></div>`).join(''):'<p class="mute small">Personne encore… sois le premier !</p>';
+  l.innerHTML=rows.length?rows.map((r,i)=>`<div class="brow ${r.pseudo===me?'me':''}" data-pl="${esc(r.pseudo)}" tabindex="0" role="button"><span class="bpos ${i<3?'top'+i:''}">${i+1}</span><span class="bemb">${emblem(tierOf(r.rang))}</span><b>${esc(r.pseudo)}</b><span class="bvit">${(r.vitrine||[]).slice(0,3).map(id=>BYID[id]?`<img src="${img(BYID[id])}" alt="" class="t${BYID[id].t}">`:'').join('')}</span><span class="mute small">${rankLabel(r.rang)} · ${r.lp} LP</span><span class="bval">${BT==='rang'?r.victoires+' V':fmt(r.cartes)+' cartes'}</span></div>`).join(''):'<p class="mute small">Personne encore… sois le premier !</p>';
+  l.onclick=e=>{const b=e.target.closest('[data-pl]');if(b)profile(BOARD.find(r=>r.pseudo===b.dataset.pl))};
   const t=$('btabs');if(t)t.onclick=e=>{const b=e.target.closest('[data-bt]');if(b){BT=b.dataset.bt;t.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));board()}};
+}
+function profile(r){
+  if(!r)return;const ti=tierOf(r.rang),v=(r.vitrine||[]).map(id=>BYID[id]).filter(Boolean);
+  openModal(`<div class="prof"><div class="pemb">${emblem(ti)}</div><div><span class="fstage">Invocateur</span><h2>${esc(r.pseudo)}</h2><p>${rankLabel(r.rang)} · ${r.lp} LP</p>
+  <div class="pstats"><div><b>${fmt(r.cartes)}</b><small>cartes</small></div><div><b>${Math.round(r.cartes/CARDS.length*1000)/10} %</b><small>du jeu</small></div><div><b>${r.victoires}</b><small>victoires</small></div></div></div></div>
+  <h3 style="margin:18px 0 10px">Vitrine</h3><div class="vslots big nozoom">${v.length?v.map(c=>cardHTML(c,{live:1,eager:1})).join(''):`<p class="mute small">${r.vitrine?'Aucune carte en vitrine pour l\'instant.':'Les vitrines des joueurs arrivent très bientôt.'}</p>`}</div>`,1);
+  $('mbox').querySelectorAll('.card').forEach(tilt);
 }
 function tickTk(){const t=$('tkNext');if(t)t.textContent=st.tk<MAXT?`+1 dans ${mmss(tReg()-(Date.now()-st.tkT))}`:''}
 function pickFor(l){
