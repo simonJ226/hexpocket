@@ -42,8 +42,8 @@ const PART={
 };
 // quêtes de partenaire : débloquées une à une, selon le niveau du partenaire
 const PQ={
- hexi:[{lv:1,txt:'Ouvre 5 boosters',k:'open',n:5},{lv:2,txt:'Obtiens 15 nouvelles cartes',k:'news',n:15},{lv:4,txt:"Fabrique 1 carte à l'Atelier",k:'craft',n:1},{lv:6,txt:'Ouvre 30 boosters',k:'open',n:30},{lv:9,txt:'Obtiens 3 cartes Légendaires ou mieux',k:'leg',n:3},{lv:12,txt:'Obtiens 100 nouvelles cartes',k:'news',n:100},{lv:16,txt:'Obtiens une carte Mythique',k:'myth',n:1},{lv:20,txt:'Ouvre 150 boosters',k:'open',n:150}],
- braise:[{lv:1,txt:'Obtiens 1 carte Légendaire ou mieux',k:'leg',n:1},{lv:3,txt:'Ouvre 10 boosters',k:'open',n:10},{lv:5,txt:'Devine 3 champions',k:'guess',n:3},{lv:8,txt:'Obtiens 2 cartes Mythiques',k:'myth',n:2},{lv:12,txt:'Obtiens 50 nouvelles cartes',k:'news',n:50},{lv:16,txt:'Obtiens 5 cartes Légendaires ou mieux',k:'leg',n:5},{lv:20,txt:'Obtiens 4 cartes Mythiques',k:'myth',n:4}],
+ hexi:[{lv:1,txt:'Ouvre 5 boosters',k:'open',n:5},{lv:2,txt:'Obtiens 15 nouvelles cartes',k:'news',n:15},{lv:4,txt:"Fabrique 1 carte à l'Atelier",k:'craft',n:1},{lv:6,txt:'Ouvre 30 boosters',k:'open',n:30},{lv:9,txt:'Obtiens 3 cartes Légendaires ou mieux',k:'leg',n:3},{lv:12,txt:'Obtiens 100 nouvelles cartes',k:'news',n:100},{lv:16,txt:'Obtiens une carte Mythique ou mieux',k:'myth',n:1},{lv:20,txt:'Ouvre 150 boosters',k:'open',n:150}],
+ braise:[{lv:1,txt:'Obtiens 1 carte Légendaire ou mieux',k:'leg',n:1},{lv:3,txt:'Ouvre 10 boosters',k:'open',n:10},{lv:5,txt:'Devine 3 champions',k:'guess',n:3},{lv:8,txt:'Obtiens 2 cartes Mythiques ou mieux',k:'myth',n:2},{lv:12,txt:'Obtiens 50 nouvelles cartes',k:'news',n:50},{lv:16,txt:'Obtiens 5 cartes Légendaires ou mieux',k:'leg',n:5},{lv:20,txt:'Obtiens 4 cartes Mythiques ou mieux',k:'myth',n:4}],
  givre:[{lv:1,txt:'Gagne 3 matchs classés',k:'wins',n:3},{lv:3,txt:'Utilise 2 Ultimes en Arène',k:'ult',n:2},{lv:5,txt:'Remporte 3 Dragons',k:'drake',n:3},{lv:8,txt:'Joue 15 matchs classés',k:'games',n:15},{lv:12,txt:'Gagne 20 matchs classés',k:'wins',n:20},{lv:16,txt:'Utilise 10 Ultimes',k:'ult',n:10},{lv:20,txt:'Gagne 50 matchs classés',k:'wins',n:50}]
 };
 const PLMAX=20;
@@ -95,7 +95,7 @@ const fresh=()=>({ess:300,en:10,enT:Date.now(),bonus:3,tk:MAXT,tkT:Date.now(),ow
 let st=fresh();
 function load(x){const f=fresh();return {...f,...x,stats:{...f.stats,...(x.stats||{})},rank:{...f.rank,...(x.rank||{})},partner:{...f.partner,...(x.partner||{}),q:{...((x.partner||{}).q||{})}}}}
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x)st=load(x)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(typeof schedulePush==='function')schedulePush()};
+const save=()=>{st.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(typeof schedulePush==='function')schedulePush()};
 
 /* ================= OUTILS ================= */
 const $=id=>document.getElementById(id);
@@ -259,7 +259,7 @@ function hud(){
   $('hMute').setAttribute('aria-label',st.mute?'Activer le son':'Couper le son');
 }
 let view='boosters';const VIEWS={};
-function go(v){if(MATCH&&MATCH.stage!=='end'&&v!=='arena'&&view==='arena'){toast('Match en cours ! Termine-le d\'abord.');history.replaceState(null,'','#arena');return}view=VIEWS[v]?v:'boosters';if(location.hash.slice(1)!==view)history.replaceState(null,'','#'+view);document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));rerender();window.scrollTo(0,0)}
+function go(v){if(MATCH&&MATCH.stage!=='end'&&v!=='arena'&&view==='arena'){toast('Match en cours ! Termine-le d\'abord.');history.replaceState(null,'','#arena');return}view=VIEWS[v]?v:'boosters';if(location.hash.slice(1)!==view)history.replaceState(null,'','#'+view);document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));{const cur=document.querySelector('#nav [aria-current=true]'),nv=$('nav');if(cur&&nv&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:cur.offsetLeft-nv.clientWidth/2+cur.offsetWidth/2,behavior:'smooth'})}rerender();window.scrollTo(0,0)}
 function rerender(){VIEWS[view]();hud()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){sfx('click');go(b.dataset.v)}});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
@@ -280,7 +280,7 @@ VIEWS.boosters=()=>{
   $('app').innerHTML=`<section class="bwrap">
   <div>
     <h1>Ouvre un <em>booster</em>.</h1>
-    <div class="setgrid" id="sets">${REG.map((x,i)=>{const h=BYREG[i].filter(owned).length,C=ART.colors(x);return `<button class="setbtn" aria-pressed="${i===ri}" data-s="${i}"><span class="sic" style="background:linear-gradient(135deg,${C.bg[0]},${C.bg[1]})">${ART.crest(x)}</span><div><span>${esc(x)}</span><small>${h}/${BYREG[i].length}</small></div></button>`}).join('')}</div>
+    <div class="setgrid" id="sets">${REG.map((x,i)=>{const h=BYREG[i].filter(owned).length,C=ART.colors(x);return `<button class="setbtn" aria-pressed="${i===ri}" data-s="${i}"><span class="sic" style="background:linear-gradient(135deg,${C.bg[0]},${C.bg[1]})">${ART.crest(x)}</span><div><span>${esc(x)}${master(i)?' <i class="crown" title="Maître de région">♛</i>':''}</span><small>${h}/${BYREG[i].length}</small></div></button>`}).join('')}</div>
     <div class="panel" style="display:grid;gap:14px">
       <div class="row" style="justify-content:space-between"><div><h2>${esc(r)}</h2><p class="mute small">${have}/${cards.length} cartes · 6 cartes · 1 Épique ou mieux garantie</p></div><div class="bar" style="width:140px"><i style="width:${have/cards.length*100}%"></i></div></div>
       <div><div class="row small" style="justify-content:space-between"><b>${e} énergie${st.bonus?` <span class="mute">(dont ${st.bonus} bonus)</span>`:''}</b><span class="mute" id="enNext"></span></div>
@@ -292,7 +292,7 @@ VIEWS.boosters=()=>{
       <p class="mute small" style="margin-top:6px">${RAR.map((R,t)=>`${R.k} : ${cards.filter(c=>c.t===t).length}`).join(' · ')}</p></div></details>
     </div>
   </div>
-  <div class="packzone">${a?`<div class="buddy">${ART.partner(a,st.partner.skin[a]||0,{cls:'bob'})}<div class="bubble" id="bubble"></div></div>`:`<div class="buddy"><div class="egg small"></div><div class="bubble">Ouvre ${Math.max(0,3-st.stats.open)} booster${3-st.stats.open>1?'s':''} pour réveiller ton partenaire…</div></div>`}${packHTML(ri,'pack')}<p class="mute small">Clique sur le booster pour le déchirer</p></div>
+  <div class="packzone">${a?`<div class="buddy">${ART.partner(a,st.partner.skin[a]||0,{cls:'bob'})}<div class="bubble" id="bubble"></div></div>`:`<div class="buddy"><div class="egg small"></div><div class="bubble">${st.stats.open>=3?'Ton partenaire s\'éveille…':`Ouvre ${3-st.stats.open} booster${3-st.stats.open>1?'s':''} pour réveiller ton partenaire…`}</div></div>`}${packHTML(ri,'pack')}<p class="mute small">Clique sur le booster pour le déchirer</p></div>
   </section>`;
   $('sets').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){st.set=+b.dataset.s;save();sfx('click');rerender()}};
   $('open1').onclick=()=>openPacks(1);$('openAll').onclick=()=>openPacks(energy());
@@ -460,8 +460,9 @@ function endReveal(){$('reveal').classList.remove('on','tension');$('reveal').in
 
 /* ================= COLLECTION ================= */
 /* ---- paliers de collection ---- */
-const MS=[{p:25,t:'300 Essence · +3 énergie',f:()=>{st.ess+=300;st.bonus+=3}},{p:50,t:'800 Essence · Booster Mythique garanti',f:()=>{st.ess+=800;st.forceMyth=1;st.bonus+=1}},{p:75,t:'2 000 Essence · +10 énergie',f:()=>{st.ess+=2000;st.bonus+=10}},{p:100,t:'5 000 Essence · Titre de maître de région',f:()=>{st.ess+=5000;st.bonus+=15}}];
+const MS=[{p:25,t:'300 Essence · +3 énergie',f:()=>{st.ess+=300;st.bonus+=3}},{p:50,t:'800 Essence · Booster Mythique garanti',f:()=>{st.ess+=800;st.forceMyth=1;st.bonus+=1}},{p:75,t:'2 000 Essence · +10 énergie',f:()=>{st.ess+=2000;st.bonus+=10}},{p:100,t:'5 000 Essence · +15 énergie · Couronne de maître',f:()=>{st.ess+=5000;st.bonus+=15}}];
 const msState=(ri,k)=>{st.ms=st.ms||{};const L=BYREG[ri],h=L.filter(owned).length;return st.ms[`r${ri}-${MS[k].p}`]?'done':h/L.length*100>=MS[k].p?'ready':'lock'};
+const master=ri=>!!(st.ms&&st.ms[`r${ri}-100`]);
 const msReady=()=>REG.some((_,ri)=>MS.some((m,k)=>msState(ri,k)==='ready'));
 function msHTML(ri){return `<div class="chests">${MS.map((m,k)=>{const s=msState(ri,k);return `<button class="chest ${s}" data-ms="${ri}-${k}" ${s!=='ready'?'disabled':''} title="${m.t}"><i></i><b>${m.p} %</b><small>${s==='done'?'Récupéré':s==='ready'?'Ouvrir !':m.t}</small></button>`}).join('')}</div>`}
 function claimMs(ri,k,btn){
@@ -478,11 +479,11 @@ VIEWS.collection=()=>{
   if(CV.sel===null){
     const lines=Object.keys(BYLINE).filter(k=>BYLINE[k].length>=4).sort((a,b)=>BYLINE[b].length-BYLINE[a].length);
     const items=CV.mode==='reg'?REG.map((r,i)=>({k:'r'+i,n:r,ic:sic(r),list:BYREG[i]})):lines.map(k=>({k:'l'+k,n:LINES[k],ic:`<img src="${img(BYLINE[k][0])}" alt="" loading="lazy">`,list:BYLINE[k]}));
-    $('app').innerHTML=`<div class="view-head"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${Math.round(tot/CARDS.length*1000)/10} % du jeu</p></div>
+    $('app').innerHTML=`<div class="view-head"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${(Math.round(tot/CARDS.length*1000)/10).toLocaleString('fr-FR')} % du jeu</p></div>
     <div class="ctabs"><button class="ghost" aria-pressed="${CV.mode==='reg'}" data-m="reg">Extensions</button><button class="ghost" aria-pressed="${CV.mode==='line'}" data-m="line">Lignes de skins</button></div></div>
     <div class="vitrine panel"><div><span class="fstage">Ta vitrine</span><h3>Tes 3 cartes préférées</h3><p class="small mute">Elles s'affichent à côté de ton pseudo dans le classement. Ouvre une carte et clique sur « Mettre en vitrine ».</p></div><div class="vslots">${[0,1,2].map(i=>{const id=(st.vitrine||[])[i],c=id&&BYID[id];return c&&owned(c)?cardHTML(c,{live:1}):'<div class="vempty">☆</div>'}).join('')}</div></div>
     <div class="rarbar">${RAR.map((R,t)=>{const all=CARDS.filter(c=>c.t===t).length,h=CARDS.filter(c=>c.t===t&&owned(c)).length;return `<div><span class="badge" style="--bc:${R.c}">${gemHTML(t,'s')}${R.k}</span><b>${h}</b><span class="mute small">/ ${all}</span></div>`}).join('')}</div>
-    <div class="setlist">${items.map(it=>{const h=it.list.filter(owned).length,rdy=it.k[0]==='r'&&MS.some((m,k)=>msState(+it.k.slice(1),k)==='ready');return `<button data-k="${it.k}" class="${rdy?'rdy':''}">${it.ic}<div><b>${esc(it.n)}${rdy?' <span class="new">COFFRE</span>':''}</b><div class="small mute">${h} / ${it.list.length}${h===it.list.length?' · ✔ Complet':''}</div><div class="bar"><i style="width:${h/it.list.length*100}%"></i></div></div></button>`}).join('')}</div>`;
+    <div class="setlist">${items.map(it=>{const h=it.list.filter(owned).length,rdy=it.k[0]==='r'&&MS.some((m,k)=>msState(+it.k.slice(1),k)==='ready');return `<button data-k="${it.k}" class="${rdy?'rdy':''}">${it.ic}<div><b>${esc(it.n)}${it.k[0]==='r'&&master(+it.k.slice(1))?' <i class="crown" title="Maître de région">♛</i>':''}${rdy?' <span class="new">COFFRE</span>':''}</b><div class="small mute">${h} / ${it.list.length}${h===it.list.length?' · ✔ Complet':''}</div><div class="bar"><i style="width:${h/it.list.length*100}%"></i></div></div></button>`}).join('')}</div>`;
     $('app').querySelector('.ctabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){CV.mode=b.dataset.m;rerender()}};
     $('app').querySelector('.setlist').onclick=e=>{const b=e.target.closest('[data-k]');if(b){CV.sel=b.dataset.k;CV.lim=120;rerender();window.scrollTo(0,0)}};
     return;
@@ -605,7 +606,7 @@ async function board(force){
 function profile(r){
   if(!r)return;const ti=tierOf(r.rang),v=(r.vitrine||[]).map(id=>BYID[id]).filter(Boolean);
   openModal(`<div class="prof"><div class="pemb">${emblem(ti)}</div><div><span class="fstage">Invocateur</span><h2>${esc(r.pseudo)}</h2><p>${rankLabel(r.rang)} · ${r.lp} LP</p>
-  <div class="pstats"><div><b>${fmt(r.cartes)}</b><small>cartes</small></div><div><b>${Math.round(r.cartes/CARDS.length*1000)/10} %</b><small>du jeu</small></div><div><b>${r.victoires}</b><small>victoires</small></div></div></div></div>
+  <div class="pstats"><div><b>${fmt(r.cartes)}</b><small>cartes</small></div><div><b>${(Math.round(r.cartes/CARDS.length*1000)/10).toLocaleString('fr-FR')} %</b><small>du jeu</small></div><div><b>${r.victoires}</b><small>victoires</small></div></div></div></div>
   <h3 style="margin:18px 0 10px">Vitrine</h3><div class="vslots big nozoom">${v.length?v.map(c=>cardHTML(c,{live:1,eager:1})).join(''):`<p class="mute small">${r.vitrine?'Aucune carte en vitrine pour l\'instant.':'Les vitrines des joueurs arrivent très bientôt.'}</p>`}</div>`,1);
   $('mbox').querySelectorAll('.card').forEach(tilt);
 }
@@ -797,7 +798,7 @@ VIEWS.jeux=()=>{
     </div>
     <div class="panel" style="display:grid;gap:14px">
       <h2>Sauvegarde</h2>
-      <p class="small mute">Ta partie est stockée dans ce navigateur. Copie ce code pour la garder ou la transférer sur un autre appareil.</p>
+      <p class="small mute">${USER?'Ta partie est sauvegardée en ligne sur ton compte. Ce code sert de copie de secours.':'Ta partie est stockée dans ce navigateur. Copie ce code pour la garder, ou crée un compte pour la retrouver partout.'}</p>
       <textarea id="sv" readonly></textarea>
       <div class="row"><button class="ghost" id="cp">Copier le code</button></div>
       <textarea id="imp" placeholder="Colle un code de sauvegarde ici…"></textarea>
@@ -832,6 +833,7 @@ async function pushCloud(){
   if(error&&error.code==='23505'){ps=ps.slice(0,12)+Math.floor(1000+Math.random()*9000);st.pseudo=ps;st.owner=USER.id;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}({error}=await SB.from('saves').upsert({user_id:USER.id,pseudo:ps,data:st,updated_at:new Date().toISOString()}));if(!error)toast(`Ton pseudo est ${ps}`)}
   setSync(error?'err':'ok');if(error)console.error(error);
 }
+let PULL=null;
 async function pullCloud(){
   setSync('busy');
   const {data,error}=await SB.from('saves').select('data').eq('user_id',USER.id).maybeSingle();
@@ -839,11 +841,15 @@ async function pullCloud(){
   if(!data){st.owner=USER.id;save();await pushCloud();toast(`Compte créé : ta progression est sauvegardée en ligne.`);return}
   const cloud=data.data||{},lo=st.stats.open||0,co=(cloud.stats||{}).open||0;
   const useCloud=()=>{st=load(cloud);st.owner=USER.id;MATCH=null;save();rerender();setSync('ok');toast(`Bon retour ${pseudoOf(USER)} !`)};
-  if(st.owner===USER.id||lo===0||co>=lo||st.owner&&st.owner!==USER.id){useCloud();return}
+  if(st.owner===USER.id){if((st.ts||0)>(cloud.ts||0)+1000){setSync('busy');await pushCloud();return}useCloud();return}
+  if(lo===0||co>=lo||st.owner&&st.owner!==USER.id){useCloud();return}
+  return new Promise(res=>{
   openModal(`<div class="acct"><h2>Quelle progression garder ?</h2><p>Ton compte a déjà une partie, et ce navigateur aussi.</p>
   <div class="row"><button class="gold" id="kc">Le compte · ${co} boosters</button><button class="ghost" id="kl">Cet appareil · ${lo} boosters</button></div><p class="small mute">L'autre progression sera remplacée.</p></div>`);
-  $('kc').onclick=()=>{closeModal();useCloud()};
-  $('kl').onclick=()=>{closeModal();st.owner=USER.id;save();pushCloud();toast('Progression de cet appareil envoyée sur ton compte.')};
+  $('kc').onclick=()=>{closeModal();useCloud();res()};
+  $('kl').onclick=()=>{closeModal();st.owner=USER.id;save();pushCloud();toast('Progression de cet appareil envoyée sur ton compte.');res()};
+  $('mclose').onclick=()=>{closeModal();useCloud();res()};
+  });
 }
 function account(){
   if(!SB){openModal(`<div class="acct"><h2>Comptes joueurs</h2><p>Les comptes arrivent très bientôt. En attendant, ta progression est sauvegardée dans ce navigateur : utilise l'export (onglet Jeux) pour la garder.</p></div>`);return}
@@ -860,7 +866,7 @@ function account(){
     <div class="row"><button class="ghost" id="sNow">Synchroniser maintenant</button><button class="ghost" id="sOut">Se déconnecter</button></div></div>`);
     $('sNow').onclick=async()=>{await pushCloud();toast('Sauvegardé !')};
     if($('lnk'))$('lnk').onclick=async()=>{await pushCloud();const {error}=await SB.auth.linkIdentity({provider:'discord',options:{redirectTo:location.origin+location.pathname}});if(error)$('le').textContent=/already|linked/i.test(error.message)?"Ce compte Discord est déjà rattaché à un autre compte HexPocket.":'Erreur : '+error.message};
-    $('sOut').onclick=async()=>{await pushCloud();await SB.auth.signOut();closeModal();st.guest=0;save();STARTED=true;showGate()};return}
+    $('sOut').onclick=async()=>{await pushCloud();await SB.auth.signOut();closeModal();const m=st.mute;st=fresh();st.seen=true;st.mute=m;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}MATCH=null;G=null;STARTED=false;view='boosters';rerender();showGate()};return}
   renderAuth(null);
 }
 function renderAuth(root,mode='up'){
@@ -900,7 +906,7 @@ function newPassword(){
   openModal(`<div class="acct"><h2>Nouveau mot de passe</h2><form id="np" class="acct"><label>Nouveau mot de passe<input id="nw" type="password" autocomplete="new-password" minlength="6" required></label><div class="err" id="ne"></div><button class="gold big" type="submit">Enregistrer</button></form></div>`);
   $('np').onsubmit=async e=>{e.preventDefault();const {error}=await SB.auth.updateUser({password:$('nw').value});if(error){$('ne').textContent='Erreur : '+error.message;return}closeModal();toast('Mot de passe changé !')};
 }
-if(SB){SB.auth.onAuthStateChange((ev,session)=>{AUTH_READY=true;if(session&&session.user&&$('gate')&&!$('gate').hidden)setTimeout(hideGate,50);if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,600);const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)setTimeout(pullCloud,0);if(!u)setSync('off')})}
+if(SB){SB.auth.onAuthStateChange((ev,session)=>{AUTH_READY=true;if(session&&session.user&&$('gate')&&!$('gate').hidden)setTimeout(hideGate,50);if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,600);const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)PULL=new Promise(r=>setTimeout(()=>pullCloud().catch(console.error).finally(r),0));if(!u)setSync('off')})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&USER&&SYNC==='busy')pushCloud()});
 {const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1)),ed=q.get('error_description');if(ed){const m=decodeURIComponent(ed.replace(/\+/g,' '));setTimeout(()=>toast(/already|linked|exists/i.test(m)?"Ce compte Discord est déjà rattaché à un autre compte HexPocket.":'Connexion : '+m),1200);history.replaceState(null,'',location.pathname+'#boosters')}}
 if(SB)SB.auth.onAuthStateChange(ev=>{if(ev==='USER_UPDATED'&&USER)toast('Compte mis à jour !')});
@@ -920,7 +926,7 @@ function showGate(){
     <section class="ghero">
       <div class="glogo">Hex<b>Pocket</b></div>
       <h1>Collectionne <em>tout</em> Runeterra.</h1>
-      <p class="glead">Ouvre des boosters, révèle les skins les plus rares de League of Legends et grimpe d'Iron à Challenger dans l'Arène.</p>
+      <p class="glead">Ouvre des boosters, révèle les skins les plus rares de League of Legends et grimpe de Fer à Challenger dans l'Arène.</p>
       <div class="gfan nozoom">${show.map((c,i)=>`<div class="gf gf${i}">${cardHTML(c,{eager:1,live:1})}</div>`).join('')}</div>
       <ul class="gfeat">
         <li><b>${total}</b><span>cartes à collectionner</span></li>
@@ -945,15 +951,15 @@ function showGate(){
   g.querySelectorAll('.gf .card').forEach(tilt);
   $('gguest').onclick=()=>{st.guest=1;save();hideGate()};
 }
-function hideGate(){
-  const g=$('gate');if(g.hidden)return;g.classList.add('out');sfx('r3');
+function hideGate(quiet){
+  const g=$('gate');if(g.hidden)return;g.classList.add('out');if(!quiet)sfx('r3');
   setTimeout(()=>{g.hidden=true;g.classList.remove('out');g.innerHTML='';document.body.classList.remove('gated');clearInterval(showGate.t);afterGate()},700);
 }
 let STARTED=false;
-function afterGate(){if(STARTED)return;STARTED=true;dailyGift();checkUnlocks();if(!st.seen)welcome();else setTimeout(flushUnlocks,500)}
+function afterGate(){if(STARTED)return;STARTED=true;Promise.resolve(USER&&PULL).then(()=>{rerender();checkUnlocks();if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
 function startApp(){
   let tries=0;const go2=()=>{if(SB&&!AUTH_READY&&tries++<30){setTimeout(go2,100);return}
-    if(SB&&!USER&&!st.guest)showGate();else afterGate()};go2();
+    if(SB&&!USER&&!st.guest)showGate();else hideGate(true)};go2();
 }
 
 /* ================= AVIS ================= */
@@ -972,7 +978,7 @@ $('fb').onclick=feedback;
 /* ================= CLAVIER & TIMERS ================= */
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')closeModal();
-  if(e.key!==' '||e.target.closest('input,textarea,select,button'))return;
+  if(e.key!==' '||e.target.closest('input,textarea,select,button')||document.body.classList.contains('gated'))return;
   const r=$('reveal');
   if(r&&r.classList.contains('on')){e.preventDefault();if(!REV.multi)tap();else if($('rDone'))$('rDone').click();return}
   if(view==='boosters'&&!$('modal').classList.contains('on')){e.preventDefault();openPacks(1)}
@@ -983,21 +989,21 @@ setInterval(()=>{const e0=st.en,t0=st.tk;regen();if(st.en!==e0||st.tk!==t0){save
 function welcome(){
   openModal(`<div style="display:grid;gap:14px;padding:6px"><h1>Bienvenue sur <em>HexPocket</em></h1>
   <p>Collectionne les <b>${fmt(CARDS.length)} cartes</b> : chaque skin de chaque champion de League of Legends, rangé par région de Runeterra.</p>
-  <ul style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Boosters</b> : 6 cartes, et une Légendaire garantie au moins tous les 10 boosters. La rareté suit le vrai tier du skin dans LoL, de Classique à Transcendant.</li><li><b>Arène</b> : bannis, choisis tes tactiques, déclenche tes Ultimes et grimpe d'Iron IV à Challenger.</li><li><b>Partenaires</b> : ouvre 3 boosters pour faire éclore ton premier compagnon.</li><li><b>Missions</b> : chaque palier a les siennes, à terminer pour être promu.</li></ul>
+  <ul style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Boosters</b> : 6 cartes, et une Légendaire garantie au moins tous les 10 boosters. La rareté suit le vrai tier du skin dans LoL, de Classique à Transcendant.</li><li><b>Arène</b> : bannis, choisis tes tactiques, déclenche tes Ultimes et grimpe de Fer IV à Challenger.</li><li><b>Partenaires</b> : ouvre 3 boosters pour faire éclore ton premier compagnon.</li><li><b>Missions</b> : chaque palier a les siennes, à terminer pour être promu.</li></ul>
   <p class="mute small">Cadeau de bienvenue : 300 Essence et 3 énergies bonus. Le son se coupe avec 🔊 en haut.</p><div class="row"><button class="gold big" id="wOk" style="flex:1">C'est parti</button>${SB&&!USER?'<button class="ghost" id="wAcc">Créer un compte</button>':''}</div></div>`);
   $('wOk').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();setTimeout(flushUnlocks,300)};
   if($('wAcc'))$('wAcc').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();account()};
 }
 const STREAK=[{t:'+3 énergie',f:()=>st.bonus+=3},{t:'+250 Essence',f:()=>st.ess+=250},{t:'+5 énergie',f:()=>st.bonus+=5},{t:'+500 Essence',f:()=>st.ess+=500},{t:'+8 énergie',f:()=>st.bonus+=8},{t:'+1 000 Essence',f:()=>st.ess+=1000},{t:'Booster Mythique garanti',f:()=>{st.forceMyth=1;st.bonus+=1},big:1}];
 function dailyGift(){
-  const d=today();if(!st.seen||st.gift===d)return;
+  const d=today();if(!st.seen||st.gift===d)return false;
   const y=new Date();y.setDate(y.getDate()-1);const yd=`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;
   st.streak=st.gift===yd?((st.streak||0)%7)+1:1;st.gift=d;const k=st.streak-1;STREAK[k].f();save();
-  setTimeout(()=>{if($('modal').classList.contains('on'))return;sfx(k===6?'r4':'level');
+  setTimeout(()=>{if($('modal').classList.contains('on')){toast(`Connexion jour ${st.streak} : ${STREAK[k].t}`);return}sfx(k===6?'r4':'level');
     openModal(`<div style="display:grid;gap:14px;text-align:center;justify-items:center"><span class="fstage">Connexion quotidienne</span><h2>Jour ${st.streak} / 7</h2>
     <div class="streak">${STREAK.map((r,i)=>`<div class="sday ${i<k?'done':i===k?'now':''} ${r.big?'big':''}"><small>J${i+1}</small><b>${r.t}</b></div>`).join('')}</div>
     <p>Aujourd'hui : <b>${STREAK[k].t}</b>. ${k<6?'Reviens demain pour la suite, la série repart à zéro si tu rates un jour.':'Ton prochain booster contient une Mythique ou mieux !'}</p><button class="gold big" id="sOk">Récupérer</button></div>`);
-    $('sOk').onclick=()=>{closeModal();const b=$('hEss').getBoundingClientRect();burst(b.left,b.top+10,'#3fd0e8',24,80);hud();rerender()}},900);
+    $('sOk').onclick=()=>{closeModal();const b=$('hEss').getBoundingClientRect();burst(b.left,b.top+10,'#3fd0e8',24,80);hud();rerender();setTimeout(flushUnlocks,400)}},900);return true;
 }
 document.documentElement.style.setProperty('--hexbg',ART.BACK);document.documentElement.style.setProperty('--cardback',ART.CARDBACK);
 fetch('data.json?v='+VER,{cache:'no-cache'}).then(r=>r.json()).then(d=>{
@@ -1012,5 +1018,5 @@ fetch('data.json?v='+VER,{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   dailyState();
   go(location.hash.slice(1)||'boosters');
   startApp();
-}).catch(err=>{$('app').innerHTML='<p class="loading">Impossible de charger les données du jeu. Recharge la page.</p>';console.error(err)});
+}).catch(err=>{const g=$('gate');g.hidden=false;g.innerHTML='<div class="gload"><div class="glogo">Hex<b>Pocket</b></div><span>Impossible de charger le jeu. Vérifie ta connexion puis recharge la page.</span></div>';console.error(err)});
 }
