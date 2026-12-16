@@ -753,3 +753,4 @@ body.gated header,body.gated main,body.gated footer,body.gated #bgart,body.gated
   .gwrap{gap:18px}
 }
 @media(max-width:600px){.fbbtn{width:46px;height:46px;min-height:46px;padding:0!important;display:grid;place-items:center}.fbbtn .fbt{display:none}.fbbtn .fbi{font-size:20px;line-height:1}}
+@media(max-width:700px){.vslots .vempty{aspect-ratio:auto;min-height:84px}}
