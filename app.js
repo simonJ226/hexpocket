@@ -4,13 +4,18 @@
 const DD='https://ddragon.leagueoflegends.com/cdn/';
 const CD='https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/';
 const RAR=[
-  {k:'Commune',c:'#b4bccb',ess:5,craft:40,p:40,sym:'●'},
-  {k:'Peu commune',c:'#e0a870',ess:10,craft:100,p:52,sym:'◆'},
-  {k:'Épique',c:'#7cc8ff',ess:25,craft:250,p:64,sym:'★'},
-  {k:'Légendaire',c:'#d79bff',ess:80,craft:800,p:76,sym:'✦'},
-  {k:'Mythique',c:'#5ff3e6',ess:200,craft:2000,p:86,sym:'❖'},
-  {k:'Ultime',c:'#ffd35e',ess:500,craft:5000,p:95,sym:'✷'}
+  {k:'Classique',c:'#a9b4c4',ess:5,craft:40,p:40},
+  {k:'Standard',c:'#c79a62',ess:8,craft:80,p:48},
+  {k:'Rare',c:'#4f86ff',ess:15,craft:150,p:56},
+  {k:'Épique',c:'#3fd0e8',ess:25,craft:250,p:64,gem:'epic'},
+  {k:'Légendaire',c:'#ff4a4a',ess:80,craft:800,p:74,gem:'legendary'},
+  {k:'Mythique',c:'#d04bff',ess:200,craft:2000,p:84,gem:'mythic'},
+  {k:'Ultime',c:'#ff9a2a',ess:500,craft:5000,p:92,gem:'ultimate'},
+  {k:'Exalté',c:'#f5e27a',ess:800,craft:8000,p:96,gem:'exalted'},
+  {k:'Transcendant',c:'#f2dcff',ess:1200,craft:12000,p:99,gem:'transcendent'}
 ];
+const gemURL=t=>RAR[t].gem?`https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/rarity-gem-icons/${RAR[t].gem}.png`:'';
+const gemHTML=(t,cls='')=>RAR[t].gem?`<img class="gemi ${cls}" src="${gemURL(t)}" alt="">`:t===2?`<i class="gemr ${cls}"></i>`:'';
 const TIERS=[
   {n:'Fer',a:'#4b4040',b:'#a89488'},{n:'Bronze',a:'#6b3f22',b:'#e0a070'},{n:'Argent',a:'#56677d',b:'#e3ebf5'},
   {n:'Or',a:'#8a6216',b:'#ffe08a'},{n:'Platine',a:'#1d6e68',b:'#9ff5e8'},{n:'Émeraude',a:'#0c6a3e',b:'#6ff0a8'},
@@ -62,13 +67,13 @@ const pqReady=()=>Object.keys(PQ).some(k=>st.partner.un[k]&&(pqCur(k)||{}).ok);
 const MIS=[
  [{t:'card',name:'Garen sanguin'},{t:'region',r:'Demacia',n:8},{t:'open',n:5}],
  [{t:'card',name:'PROJET : Zed'},{t:'region',r:'Ionia',n:15},{t:'wins',n:5}],
- [{t:'card',name:'Jinx gardienne des étoiles'},{t:'line',l:'Fleur spirituelle',n:5},{t:'tier',k:2,n:12}],
+ [{t:'card',name:'Jinx gardienne des étoiles'},{t:'line',l:'Fleur spirituelle',n:5},{t:'tier',k:3,n:12}],
  [{t:'card',name:'Dieu-roi Garen'},{t:'region',r:'Noxus',n:25},{t:'wins',n:20}],
- [{t:'card',name:'Thresh du pulsar sombre'},{t:'guess',n:10},{t:'tier',k:3,n:5}],
+ [{t:'card',name:'Thresh du pulsar sombre'},{t:'guess',n:10},{t:'tier',k:4,n:5}],
  [{t:'card',name:'Yasuo héraut de la nuit genèse'},{t:'region',r:'Piltover & Zaun',n:60},{t:'wins',n:40}],
- [{t:'card',name:'K/DA Ahri prestige'},{t:'line',l:'PROJET',n:15},{t:'tier',k:4,n:5}],
+ [{t:'card',name:'K/DA Ahri prestige'},{t:'line',l:'PROJET',n:15},{t:'tier',k:5,n:5}],
  [{t:'card',name:"Vayne voleuse d'âmes"},{t:'total',n:400},{t:'wins',n:80}],
- [{t:'card',name:'Lux élémentaliste'},{t:'tier',k:4,n:15},{t:'open',n:300}],
+ [{t:'card',name:'Lux élémentaliste'},{t:'tier',k:5,n:15},{t:'open',n:300}],
  [{t:'card',name:"Jinx fracturée d'Arcane"},{t:'total',n:1000},{t:'wins',n:200}]
 ];
 const DAILY=[
@@ -89,7 +94,7 @@ const fresh=()=>({ess:300,en:10,enT:Date.now(),bonus:3,tk:MAXT,tkT:Date.now(),ow
 let st=fresh();
 function load(x){const f=fresh();return {...f,...x,stats:{...f.stats,...(x.stats||{})},rank:{...f.rank,...(x.rank||{})},partner:{...f.partner,...(x.partner||{}),q:{...((x.partner||{}).q||{})}}}}
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x)st=load(x)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(typeof schedulePush==='function')schedulePush()};
 
 /* ================= OUTILS ================= */
 const $=id=>document.getElementById(id);
@@ -210,10 +215,10 @@ function cardHTML(c,o={}){
   return `<div class="card t${c.t}${ghost?' ghost':''}${o.live?' live':''}${o.cls?' '+o.cls:''}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}, ${RAR[c.t].k}">
   <div class="in"><img class="art" src="${img(c)}" alt="" loading="${o.eager?'eager':'lazy'}" decoding="async" onerror="this.style.opacity=0">
   <div class="foil"></div><div class="glare"></div>
-  <span class="pw">${power(c)}</span><span class="rc">${ART.crest(r)}</span>
+  <span class="pw" data-p="${power(c)}"></span><span class="rc">${ART.crest(r)}</span>
   ${o.qty&&n>1?`<span class="qty">×${n}</span>`:''}
   <div class="plate"><img src="${square(ch.dd)}" alt="" loading="lazy"><div><b>${ghost?'???':esc(c.name)}</b><span>${esc(ch.name)} · ${TAGFR[ch.tags[0]]||''}</span></div></div></div>
-  <i class="gem" title="${RAR[c.t].k}">${RAR[c.t].sym}</i></div>`;
+  ${gemHTML(c.t,'cg')}</div>`;
 }
 function tilt(el){
   if(!el)return;
@@ -228,16 +233,16 @@ function showCard(id){
   const c=BYID[id],n=owned(c),R=RAR[c.t],ch=champ(c);
   const lines=c.lines.map(l=>LINES[l]).filter(Boolean);
   openModal(`<div class="detail"><div>${cardHTML(c,{eager:1,live:1})}</div><div>
-    <span class="badge" style="background:${R.c}">${R.sym} ${R.k}</span>
+    <span class="badge" style="--bc:${R.c}">${gemHTML(c.t,'s')}${R.k}</span>
     <h2 style="margin-top:10px">${esc(c.name)}</h2>
     <p class="mute">${esc(ch.name)}, ${esc(ch.title)}</p>
-    <dl><dt>Extension</dt><dd class="row" style="gap:6px"><span class="ic">${ART.crest(region(c))}</span>${esc(region(c))}</dd><dt>Classe</dt><dd>${ch.tags.map(t=>TAGFR[t]||t).join(' · ')}</dd><dt>Postes</dt><dd>${lanesOf(c).map(i=>LANES[i]).join(' · ')}</dd><dt>Puissance</dt><dd>${power(c)} <span class="mute small">· tôt ×${PHM[cls(c)][0]} · milieu ×${PHM[cls(c)][1]} · tard ×${PHM[cls(c)][2]}</span></dd>${c.t>=3?`<dt>Ultime</dt><dd>×${c.t>=4?'2,2':'1,8'} sur sa voie, une fois par match</dd>`:''}${lines.length?`<dt>Ligne</dt><dd>${lines.map(esc).join(', ')}</dd>`:''}<dt>Possédée</dt><dd>${n?'×'+n:'Non'}</dd></dl>
+    <dl><dt>Extension</dt><dd class="row" style="gap:6px"><span class="ic">${ART.crest(region(c))}</span>${esc(region(c))}</dd><dt>Classe</dt><dd>${ch.tags.map(t=>TAGFR[t]||t).join(' · ')}</dd><dt>Postes</dt><dd>${lanesOf(c).map(i=>LANES[i]).join(' · ')}</dd><dt>Puissance</dt><dd>${power(c)} <span class="mute small">· tôt ×${PHM[cls(c)][0]} · milieu ×${PHM[cls(c)][1]} · tard ×${PHM[cls(c)][2]}</span></dd>${c.t>=4?`<dt>Ultime</dt><dd>×${c.t>=5?'2,2':'1,8'} sur sa voie, une fois par match</dd>`:''}${lines.length?`<dt>Ligne</dt><dd>${lines.map(esc).join(', ')}</dd>`:''}<dt>Possédée</dt><dd>${n?'×'+n:'Non'}</dd></dl>
     <div class="row">${n?`<button class="ghost" id="dis" ${n<2?'disabled':''}>Désenchanter un doublon (+${R.ess*2})</button>`:`<button class="gold" id="craft" ${st.ess<R.craft?'disabled':''}>Fabriquer · <span class="ess"></span> ${fmt(R.craft)}</button>`}
     <a class="btnlink ghost" href="${splash(c)}" target="_blank" rel="noopener">Splash art ↗</a></div>
     ${!n?`<p class="small mute" style="margin-top:10px">Tu as <span class="ess"></span> ${fmt(st.ess)} Essence bleue.</p>`:''}
   </div></div>`);
   tilt($('mbox').querySelector('.card'));
-  if($('craft'))$('craft').onclick=()=>{if(st.ess<R.craft)return;st.ess-=R.craft;st.own[c.id]=1;st.stats.craft++;bump('craft');if(c.t>=3)st.stats.leg++;if(c.t>=4)st.stats.myth++;save();sfx('r3');toast(`${c.name} fabriquée !`);showCard(id);rerender()};
+  if($('craft'))$('craft').onclick=()=>{if(st.ess<R.craft)return;st.ess-=R.craft;st.own[c.id]=1;st.stats.craft++;bump('craft');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;save();sfx('r3');toast(`${c.name} fabriquée !`);showCard(id);rerender()};
   if($('dis'))$('dis').onclick=()=>{if(owned(c)<2)return;st.own[c.id]--;st.ess+=R.ess*2;save();showCard(id);rerender()};
 }
 document.addEventListener('click',e=>{const el=e.target.closest('.card[data-id]');if(el&&!el.closest('.reveal,.nozoom,#mbox'))showCard(+el.dataset.id)});
@@ -272,6 +277,7 @@ function packHTML(ri,id){
 VIEWS.boosters=()=>{
   const ri=st.set,r=REG[ri],cards=BYREG[ri],have=cards.filter(owned).length,e=energy();
   const ti=tierOf(st.rank.s),pin=MIS[ti].find(m=>!misDone(m)),a=act();
+  const bc=BYREG[ri].find(c=>c.t===0);if(bc)$('bgart').style.backgroundImage=`url(${splash(bc)})`;
   $('app').innerHTML=`<section class="bwrap">
   <div>
     <h1>Ouvre un <em>booster</em>.</h1>
@@ -283,7 +289,7 @@ VIEWS.boosters=()=>{
       <div class="pity"><span>Légendaire ou mieux garantie dans <b>${PITY-st.pity}</b> booster${PITY-st.pity>1?'s':''}</span><div class="bar"><i style="width:${st.pity/PITY*100}%;background:linear-gradient(90deg,#9b5cff,#d79bff)"></i></div></div>
       <div class="row"><button class="gold big" id="open1" style="flex:1" ${e<1?'disabled':''}>Ouvrir <small>(Espace)</small></button><button class="ghost" id="openAll" ${e<2?'disabled':''}>Tout ouvrir (${e})</button></div>
       ${pin?`<div class="pinned">📌 <b>Mission ${esc(TIERS[ti].n)}</b> · ${misText(pin)} <span class="mute">(${misProg(pin).join('/')})</span></div>`:''}
-      <details><summary class="small mute" style="cursor:pointer">Contenu et taux de ce booster</summary><div class="rates" style="margin-top:10px">${[[0,'≈ 50 %',50],[1,'≈ 40 %',40],[2,'1 garantie',100],[3,'1 sur 6',17],[4,'1 sur 12',8],[5,'1 sur 50',2]].map(([t,l,w])=>`<div><span style="width:100px">${RAR[t].k}</span><b><i style="width:${w}%;background:${RAR[t].c}"></i></b><span class="mute" style="width:80px;text-align:right">${l}</span></div>`).join('')}
+      <details><summary class="small mute" style="cursor:pointer">Contenu et taux de ce booster</summary><div class="rates" style="margin-top:10px">${[[0,'≈ 20 %',20],[1,'≈ 55 %',55],[2,'≈ 3 %',4],[3,'1 garantie',100],[4,'≈ 1 sur 5',20],[5,'≈ 1 sur 15',7],[6,'≈ 1 sur 65',2],[7,'≈ 1 sur 170',1],[8,'≈ 1 sur 330',1]].map(([t,l,w])=>`<div><span style="width:120px" class="row" >${gemHTML(t,'xs')}${RAR[t].k}</span><b><i style="width:${w}%;background:${RAR[t].c}"></i></b><span class="mute" style="width:80px;text-align:right">${l}</span></div>`).join('')}
       <p class="mute small" style="margin-top:6px">${RAR.map((R,t)=>`${R.k} : ${cards.filter(c=>c.t===t).length}`).join(' · ')}</p></div></details>
     </div>
   </div>
@@ -299,27 +305,27 @@ VIEWS.boosters=()=>{
 function tickEn(){const el=$('enNext');if(!el)return;el.textContent=st.en<maxE()?`+1 dans ${mmss(EREG-(Date.now()-st.enT))}`:'Énergie pleine'}
 
 function rollTier(slot,force){
-  const x=Math.random();
-  if(slot<3)return x<.6?0:1;
-  if(slot<5)return x<.62?1:x<.97?2:3;
-  let t=x<.02?5:x<.10?4:x<.27?3:2;
-  if(t<5&&Math.random()<bonusOf('braise')*.006)t++;
-  if(force&&t<3)t=3;
+  const x=Math.random();let t;
+  if(slot<3)t=x<.03?2:x<.38?0:1;
+  else if(slot<5)t=x<.03?4:x<.40?3:x<.46?2:1;
+  else t=x<.003?8:x<.009?7:x<.024?6:x<.09?5:x<.25?4:3;
+  if(slot===5&&t<8&&Math.random()<bonusOf('braise')*.006)t++;
+  if(force&&t<4)t=4;
   return t;
 }
 function drawPack(ri){
   const force=st.pity>=PITY-1,pool=BYREG[ri],by=t=>pool.filter(c=>c.t===t),out=[];
   for(let s=0;s<6;s++){let t=rollTier(s,s===5&&force),p=by(t);while(!p.length&&t>0){t--;p=by(t)}out.push(pick(p))}
-  const best=Math.max(...out.map(c=>c.t));st.pity=best>=3?0:st.pity+1;
+  const best=Math.max(...out.map(c=>c.t));st.pity=best>=4?0:st.pity+1;
   return out.sort((a,b)=>a.t-b.t);
 }
-let REV={pull:[],i:0,multi:false,flipped:false};
+let REV={pull:[],i:0,multi:false,state:'up'};
 function openPacks(n){
   regen();n=Math.min(n,energy());if(n<1){toast("Plus d'énergie ! Elle se recharge toute seule.");return}
   const pk=$('pack'),pull=[],essB=1+bonusOf('hexi')*.02;
-  for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(st.set)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=Math.round(RAR[c.t].ess*essB);if(isNew){bump('new');st.stats.news++}if(c.t>=2)bump('epic');if(c.t>=3)st.stats.leg++;if(c.t>=4)st.stats.myth++;pull.push({c,isNew})}}
+  for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(st.set)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=Math.round(RAR[c.t].ess*essB);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew})}}
   st.stats.open+=n;bump('open',n);checkUnlocks();addXP(10*n);save();
-  REV={pull,i:0,multi:n>1,flipped:false};
+  REV={pull,i:0,multi:n>1,state:'up'};
   sfx('tear');
   if(pk&&!reduced()){const b=pk.getBoundingClientRect();pk.classList.add('tearing');setTimeout(()=>burst(b.left+b.width/2,b.top+30,ART.colors(REG[st.set]).a,34,230),220);setTimeout(startReveal,850)}else startReveal();
 }
@@ -329,37 +335,58 @@ function startReveal(){
   r.classList.add('on');document.body.style.overflow='hidden';
   REV.multi?revealAll():revealOne();
 }
+const rs=t=>t>=6?'r5':t>=5?'r4':t>=4?'r3':t>=3?'r2':'flip';
 function revealOne(){
-  const {pull,i}=REV,{c,isNew}=pull[i],R=RAR[c.t],left=pull.length-i-1;
-  REV.flipped=false;
-  $('reveal').innerHTML=`<div class="count">Carte ${i+1} / ${pull.length}</div>
-  <div class="pile">${Array.from({length:Math.min(left,4)},(_,k)=>`<div class="cback" style="transform:translate(${(k+1)*6}px,${(k+1)*5}px) rotate(${(k+1)*1.2}deg)"></div>`).reverse().join('')}
-   <div class="flipper ${c.t>=3?'aura':''} ${c.t>=4?'quake':''}" id="flipper" style="--ac:${R.c}"><div class="face fback"><div class="cback"></div></div><div class="face ffront">${c.t>=4?`<div class="burst" style="background:radial-gradient(circle,${R.c}aa,transparent 62%)"></div>`:''}${cardHTML(c,{eager:1,live:1,cls:'g'+c.t})}</div></div></div>
-  <div class="rmeta" id="rmeta"><span class="mute">${c.t>=4?'La carte tremble…':c.t>=3?'Quelque chose brille…':'Touche la carte pour la retourner'}</span></div>
-  <div class="row" style="justify-content:center" id="rbtns"><button class="ghost" id="rAll">Tout révéler</button></div>`;
-  if(c.t>=3)sfx('hum');
-  const bind=()=>{if($('rNext'))$('rNext').onclick=()=>{REV.i++;revealOne()};if($('rAll'))$('rAll').onclick=revealAll;if($('rDone'))$('rDone').onclick=endReveal;if($('rAgain'))$('rAgain').onclick=()=>{endReveal();setTimeout(()=>openPacks(1),50)}};
-  const flip=()=>{if(REV.flipped)return;REV.flipped=true;const f=$('flipper');f.classList.add('on');sfx(c.t>=5?'r5':c.t>=4?'r4':c.t>=3?'r3':c.t>=2?'r2':'flip');
-    const b=f.getBoundingClientRect();
-    if(c.t>=2)setTimeout(()=>burst(b.left+b.width/2,b.top+b.height/2,R.c,c.t*14,c.t*60+80),220);
-    if(c.t>=3){const fl=document.createElement('div');fl.className='flash';fl.style.background=`radial-gradient(circle,${R.c},transparent 70%)`;$('reveal').appendChild(fl)}
-    $('rmeta').innerHTML=`<span class="badge" style="background:${R.c}">${R.sym} ${R.k}</span><span>${esc(c.name)}</span>${isNew?'<span class="new">NOUVEAU</span>':'<span class="mute small">doublon</span>'}<span class="mute"><span class="ess"></span> +${Math.round(R.ess*(1+bonusOf('hexi')*.02))}</span>`;
-    $('rbtns').innerHTML=left?`<button class="gold" id="rNext">Carte suivante <small>(Espace)</small></button><button class="ghost" id="rAll">Tout révéler</button>`:`<button class="gold" id="rDone">Terminer</button>${energy()?`<button class="ghost" id="rAgain">Rouvrir (${energy()})</button>`:''}`;
-    bind();setTimeout(()=>tilt(f.querySelector('.card')),600);
-  };
-  $('flipper').onclick=flip;REV.flip=flip;bind();
+  const {pull,i}=REV,{c}=pull[i],R=RAR[c.t],left=pull.length-i-1;
+  REV.state=c.t>=4?'down':'up';
+  $('reveal').innerHTML=`<div class="count">Carte <b>${i+1}</b> / ${pull.length}</div>
+  <div class="pile" id="stage">${Array.from({length:Math.min(left,4)},(_,k)=>`<div class="cback" style="transform:translate(${(k+1)*6}px,${(k+1)*5}px) rotate(${(k+1)*1.2}deg)"></div>`).reverse().join('')}
+   <div class="flipper ${REV.state==='down'?'':'on instant'} ${c.t>=4?'aura':''} ${c.t>=5?'quake':''}" id="flipper" style="--ac:${R.c}"><div class="face fback"><div class="cback"></div></div><div class="face ffront">${c.t>=5?`<div class="burst" style="background:radial-gradient(circle,${R.c}aa,transparent 62%)"></div>`:''}${cardHTML(c,{eager:1,live:1,cls:'g'+c.t})}</div></div></div>
+  <div class="rmeta" id="rmeta"></div>
+  <p class="hint">Touche : carte suivante · Maintiens : voir en détail</p>
+  <div class="row" style="justify-content:center"><button class="ghost" id="rAll">Tout révéler</button></div>`;
+  $('rAll').onclick=revealAll;
+  if(REV.state==='down'){$('rmeta').innerHTML=`<span class="mute">${c.t>=6?'Une lumière aveuglante…':c.t>=5?'La carte tremble…':'Quelque chose brille…'}</span>`;sfx('hum')}
+  else{meta();sfx(rs(c.t));fx(c)}
+  const st0=$('stage');let tm=null,held=false;
+  st0.onpointerdown=e=>{e.preventDefault();held=false;clearTimeout(tm);tm=setTimeout(()=>{if(REV.state==='up'){held=true;zoomIn()}},420)};
+  const up=()=>{clearTimeout(tm);if(held){held=false;zoomOut();return}tap()};
+  st0.onpointerup=up;st0.onpointerleave=()=>{clearTimeout(tm);if(held){held=false;zoomOut()}};
+  st0.oncontextmenu=e=>e.preventDefault();
 }
+function meta(){const {c,isNew}=REV.pull[REV.i],R=RAR[c.t];$('rmeta').innerHTML=`<span class="badge" style="--bc:${R.c}">${gemHTML(c.t,'s')}${R.k}</span><span>${esc(c.name)}</span>${isNew?'<span class="new">NOUVEAU</span>':`<span class="mute small">doublon ×${owned(c)}</span>`}<span class="mute"><span class="ess"></span> +${Math.round(R.ess*(1+bonusOf('hexi')*.02))}</span>`}
+function fx(c){
+  const R=RAR[c.t],f=$('flipper');if(!f)return;const b=f.getBoundingClientRect();
+  if(c.t>=3)setTimeout(()=>burst(b.left+b.width/2,b.top+b.height/2,R.c,Math.min(110,c.t*12),c.t*50+60),200);
+  if(c.t>=4){const fl=document.createElement('div');fl.className='flash';fl.style.background=`radial-gradient(circle,${R.c},transparent 70%)`;$('reveal').appendChild(fl)}
+}
+function tap(){
+  if(REV.busy||REV.multi)return;
+  const {c}=REV.pull[REV.i];
+  if(REV.state==='down'){REV.state='up';$('flipper').classList.add('on');sfx(rs(c.t));fx(c);meta();return}
+  if(REV.i>=REV.pull.length-1){revealAll();return}
+  REV.busy=true;$('flipper').classList.add('out');sfx('flip');
+  setTimeout(()=>{REV.busy=false;REV.i++;revealOne()},reduced()?0:230);
+}
+function zoomIn(){
+  const {c,isNew}=REV.pull[REV.i],R=RAR[c.t],ch=champ(c),lines=c.lines.map(l=>LINES[l]).filter(Boolean);
+  const z=document.createElement('div');z.className='zoomov';z.id='zoomov';
+  z.innerHTML=`<div class="zcard">${cardHTML(c,{eager:1,live:1})}</div><div class="zinfo"><span class="badge" style="--bc:${R.c}">${gemHTML(c.t,'s')}${R.k}</span><h2>${esc(c.name)}</h2><p class="mute">${esc(ch.name)}, ${esc(ch.title)}</p>
+  <dl><dt>Région</dt><dd>${esc(region(c))}</dd><dt>Classe</dt><dd>${ch.tags.map(t=>TAGFR[t]||t).join(' · ')}</dd><dt>Puissance</dt><dd>${power(c)}</dd>${lines.length?`<dt>Ligne</dt><dd>${lines.map(esc).join(', ')}</dd>`:''}<dt>Exemplaires</dt><dd>${owned(c)}${isNew?' · nouvelle !':''}</dd></dl></div>`;
+  $('reveal').appendChild(z);sfx('click');
+}
+function zoomOut(){const z=$('zoomov');if(z)z.remove()}
 function revealAll(){
-  const {pull}=REV;REV.flipped=true;
+  const {pull}=REV;REV.multi=true;
   const tot=pull.reduce((a,{c})=>a+Math.round(RAR[c.t].ess*(1+bonusOf('hexi')*.02)),0),news=pull.filter(p=>p.isNew).length;
-  let list=pull;if(REV.multi&&pull.length>18)list=[...pull].sort((a,b)=>b.c.t-a.c.t||b.isNew-a.isNew).slice(0,18);
+  let list=pull;if(pull.length>18)list=[...pull].sort((a,b)=>b.c.t-a.c.t||b.isNew-a.isNew).slice(0,18);
   const best=Math.max(...pull.map(p=>p.c.t));
-  $('reveal').innerHTML=`<div class="count">${REV.multi?`${pull.length/6} boosters ouverts`:'Ton booster'}</div>
-  <div class="grid6${list.length>6?' many':''}">${list.map(({c,isNew},k)=>`<div class="pop" style="animation-delay:${k*70}ms">${cardHTML(c,{cls:'g'+(c.t>=2?c.t:0)})}${isNew?'<div style="text-align:center;margin-top:4px"><span class="new">NOUVEAU</span></div>':''}</div>`).join('')}</div>
-  ${list.length<pull.length?`<p class="mute small">Meilleures cartes affichées · ${pull.length} cartes au total · ${[5,4,3,2].map(t=>{const k=pull.filter(p=>p.c.t===t).length;return k?`${k} ${RAR[t].k}`:''}).filter(Boolean).join(' · ')}</p>`:''}
+  $('reveal').innerHTML=`<div class="count">${pull.length>6?`${pull.length/6} boosters ouverts`:'Ton booster'}</div>
+  <div class="grid6${list.length>6?' many':''}">${list.map(({c,isNew},k)=>`<div class="pop" style="animation-delay:${k*70}ms">${cardHTML(c,{cls:'g'+(c.t>=3?c.t:0)})}${isNew?'<div style="text-align:center;margin-top:4px"><span class="new">NOUVEAU</span></div>':''}</div>`).join('')}</div>
+  ${list.length<pull.length?`<p class="mute small">Meilleures cartes affichées · ${pull.length} cartes au total · ${[8,7,6,5,4,3].map(t=>{const k=pull.filter(p=>p.c.t===t).length;return k?`${k} ${RAR[t].k}`:''}).filter(Boolean).join(' · ')}</p>`:''}
   <div class="rmeta"><span><span class="ess"></span> +${fmt(tot)} Essence bleue</span><span class="new">${news} nouvelle${news>1?'s':''}</span></div>
   <div class="row" style="justify-content:center"><button class="gold" id="rDone">Terminer</button>${energy()?`<button class="ghost" id="rAgain">Rouvrir (${energy()})</button>`:''}</div>`;
-  sfx(best>=5?'r5':best>=4?'r4':best>=3?'r3':'r2');
+  sfx(best>=6?'r5':best>=5?'r4':best>=4?'r3':'r2');
   $('reveal').querySelectorAll('.card').forEach(tilt);
   $('rDone').onclick=endReveal;if($('rAgain'))$('rAgain').onclick=()=>{endReveal();setTimeout(()=>openPacks(1),50)};
 }
@@ -375,7 +402,7 @@ VIEWS.collection=()=>{
     const items=CV.mode==='reg'?REG.map((r,i)=>({k:'r'+i,n:r,ic:sic(r),list:BYREG[i]})):lines.map(k=>({k:'l'+k,n:LINES[k],ic:`<img src="${img(BYLINE[k][0])}" alt="" loading="lazy">`,list:BYLINE[k]}));
     $('app').innerHTML=`<div class="view-head"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${Math.round(tot/CARDS.length*1000)/10} % du jeu</p></div>
     <div class="ctabs"><button class="ghost" aria-pressed="${CV.mode==='reg'}" data-m="reg">Extensions</button><button class="ghost" aria-pressed="${CV.mode==='line'}" data-m="line">Lignes de skins</button></div></div>
-    <div class="rarbar">${RAR.map((R,t)=>{const all=CARDS.filter(c=>c.t===t).length,h=CARDS.filter(c=>c.t===t&&owned(c)).length;return `<div><span class="badge" style="background:${R.c}">${R.sym} ${R.k}</span><b>${h}</b><span class="mute small">/ ${all}</span></div>`}).join('')}</div>
+    <div class="rarbar">${RAR.map((R,t)=>{const all=CARDS.filter(c=>c.t===t).length,h=CARDS.filter(c=>c.t===t&&owned(c)).length;return `<div><span class="badge" style="--bc:${R.c}">${gemHTML(t,'s')}${R.k}</span><b>${h}</b><span class="mute small">/ ${all}</span></div>`}).join('')}</div>
     <div class="setlist">${items.map(it=>{const h=it.list.filter(owned).length;return `<button data-k="${it.k}">${it.ic}<div><b>${esc(it.n)}</b><div class="small mute">${h} / ${it.list.length}${h===it.list.length?' · ✔ Complet':''}</div><div class="bar"><i style="width:${h/it.list.length*100}%"></i></div></div></button>`}).join('')}</div>`;
     $('app').querySelector('.ctabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){CV.mode=b.dataset.m;rerender()}};
     $('app').querySelector('.setlist').onclick=e=>{const b=e.target.closest('[data-k]');if(b){CV.sel=b.dataset.k;CV.lim=120;rerender();window.scrollTo(0,0)}};
@@ -493,7 +520,7 @@ function pickFor(l){
   $('pick').onclick=e=>{const p=e.target.closest('[data-p]');if(p){st.team[l]=+p.dataset.p;save();closeModal();rerender()}};
   $('pq').oninput=e=>{const q=e.target.value.toLowerCase();$('pick').querySelectorAll('[data-p]').forEach(d=>{const c=BYID[+d.dataset.p];d.style.display=(c.name+' '+champ(c).name).toLowerCase().includes(q)?'':'none'})};
 }
-const mini=(c,foe)=>`<div class="mini ${foe?'foe':''} t${c.t}"><img src="${img(c)}" alt=""><div><b>${esc(champ(c).name)}</b><span>${RAR[c.t].sym} ${esc(c.name)}</span></div></div>`;
+const mini=(c,foe)=>`<div class="mini ${foe?'foe':''} t${c.t}"><img src="${img(c)}" alt=""><div><b>${esc(champ(c).name)}</b><span>${gemHTML(c.t,'xs')}${esc(c.name)}</span></div></div>`;
 function renderMatch(){
   const M=MATCH;
   if(M.stage==='ban'){
@@ -517,14 +544,14 @@ function renderMatch(){
      <div class="lp r">${arrow(PHM[cls(b)][p])}<b>${Math.round(lanePow(1,i,ph))}</b></div>${mini(b,1)}</div>`}).join('')}</div>
    ${M.stage==='pick'?`<h3 class="tach">Ta tactique pour la ${PHN[ph].toLowerCase()}</h3>
    <div class="tactics">${M.hand.map((h,k)=>`<button class="tac" data-t="${k}"><i>${TAC[h.k].ic}</i><b>${TAC[h.k].n}${h.l!=null?' '+LANES[h.l]:''}</b><span>${TAC[h.k].d(h.l)}</span></button>`).join('')}</div>
-   ${u?`<label class="ultbtn ${M.ult?'used':''}"><input type="checkbox" id="ultc" ${M.ult?'disabled':''}><span><b>Ultime · ${esc(champ(u.c).name)}</b> ${M.ult?'(déjà utilisée)':`×${u.c.t>=4?'2,2':'1,8'} sur ${LANES[u.i]} pendant cette phase`}</span></label>`:'<p class="small mute" style="text-align:center">Aucune Légendaire dans ton équipe : pas d\'Ultime.</p>'}`:''}
+   ${u?`<label class="ultbtn ${M.ult?'used':''}"><input type="checkbox" id="ultc" ${M.ult?'disabled':''}><span><b>Ultime · ${esc(champ(u.c).name)}</b> ${M.ult?'(déjà utilisée)':`×${u.c.t>=5?'2,2':'1,8'} sur ${LANES[u.i]} pendant cette phase`}</span></label>`:'<p class="small mute" style="text-align:center">Aucune Légendaire dans ton équipe : pas d\'Ultime.</p>'}`:''}
    ${M.stage==='resolving'?`<h3 class="tach pulse">Combat en cours…</h3>`:''}
    ${M.stage==='end'?endHTML():''}
    <div class="log" id="log">${M.log.slice(-8).map(l=>`<div>${l}</div>`).join('')}</div></div>`;
   if(M.stage==='pick')$('app').querySelector('.tactics').onclick=e=>{const b=e.target.closest('[data-t]');if(b){M.ultNow=!!($('ultc')&&$('ultc').checked);sfx('click');resolvePhase(M.hand[+b.dataset.t])}};
   if(M.stage==='end')$('again').onclick=()=>{MATCH=null;rerender()};
 }
-const ultOf=M=>M.me.map((c,i)=>({c,i})).filter(x=>x.c.t>=3).sort((a,b)=>b.c.t-a.c.t)[0];
+const ultOf=M=>M.me.map((c,i)=>({c,i})).filter(x=>x.c.t>=4).sort((a,b)=>b.c.t-a.c.t)[0];
 function startGame(){const M=MATCH;M.mySyn=synergies(M.me,st.team).reduce((a,x)=>a+x.v,0);M.foeSyn=rnd(0,.1)+Math.min(.12,M.s*.004);M.stage='pick';M.log.push(M.ban?`Tu bannis <b>${esc(champ(M.ban).name)}</b>.`:'Aucun ban.');M.log.push('Bienvenue dans la Faille !');rerender()}
 const contest=(a,b)=>a*rnd(.85,1.15)>=b*rnd(.85,1.15);
 function resolvePhase(myT){
@@ -558,8 +585,8 @@ function resolvePhase(myT){
     }
   }
   let ultLane=-1;
-  if(M.ultNow&&!M.ult){const u=ultOf(M);if(u){M.ult=true;ultLane=u.i;mods[0].lane[u.i]*=u.c.t>=4?2.2:1.8;L.push(`<b class="gold-t">ULTIME</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`);bump('ult');st.stats.ult++;sfx('ult')}}
-  if(ph>=1&&!M.foeUlt&&Math.random()<.35+ph*.15){const u=M.foe.map((c,i)=>({c,i})).filter(x=>x.c.t>=3)[0];if(u){M.foeUlt=true;mods[1].lane[u.i]*=1.8;L.push(`<b class="r">ULTIME adverse</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`)}}
+  if(M.ultNow&&!M.ult){const u=ultOf(M);if(u){M.ult=true;ultLane=u.i;mods[0].lane[u.i]*=u.c.t>=5?2.2:1.8;L.push(`<b class="gold-t">ULTIME</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`);bump('ult');st.stats.ult++;sfx('ult')}}
+  if(ph>=1&&!M.foeUlt&&Math.random()<.35+ph*.15){const u=M.foe.map((c,i)=>({c,i})).filter(x=>x.c.t>=4)[0];if(u){M.foeUlt=true;mods[1].lane[u.i]*=1.8;L.push(`<b class="r">ULTIME adverse</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`)}}
   M.log.push(...L);M.ultNow=false;
   rerender();
   const fast=reduced(),step=fast?0:560;
@@ -690,6 +717,61 @@ VIEWS.jeux=()=>{
   if($('gNext'))$('gNext').onclick=()=>{newRound();rerender()};
 };
 
+/* ================= COMPTES (Supabase) ================= */
+const CFG=window.HEX_CFG||{};
+let SB=null,USER=null,SYNC='off',pushT=null;
+try{if(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase)SB=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){console.error(e)}
+const emailOf=p=>`${p.toLowerCase()}@joueurs.hexpocket.app`;
+const pseudoOf=u=>u&&(u.user_metadata&&u.user_metadata.pseudo||u.email.split('@')[0]);
+function setSync(v){SYNC=v;acctHud()}
+function acctHud(){const b=$('hAcct');if(!b)return;b.innerHTML=USER?`<span class="sync ${SYNC==='ok'?'ok':SYNC==='busy'?'busy':SYNC==='err'?'err':''}"></span>${esc(pseudoOf(USER))}`:'Connexion'}
+function schedulePush(){if(!USER||!SB)return;setSync('busy');clearTimeout(pushT);pushT=setTimeout(pushCloud,2000)}
+async function pushCloud(){
+  if(!USER||!SB)return;clearTimeout(pushT);
+  const {error}=await SB.from('saves').upsert({user_id:USER.id,pseudo:pseudoOf(USER),data:st,updated_at:new Date().toISOString()});
+  setSync(error?'err':'ok');if(error)console.error(error);
+}
+async function pullCloud(){
+  setSync('busy');
+  const {data,error}=await SB.from('saves').select('data').eq('user_id',USER.id).maybeSingle();
+  if(error){setSync('err');console.error(error);return}
+  if(!data){st.owner=USER.id;save();await pushCloud();toast(`Compte créé : ta progression est sauvegardée en ligne.`);return}
+  const cloud=data.data||{},lo=st.stats.open||0,co=(cloud.stats||{}).open||0;
+  const useCloud=()=>{st=load(cloud);st.owner=USER.id;MATCH=null;save();rerender();setSync('ok');toast(`Bon retour ${pseudoOf(USER)} !`)};
+  if(st.owner===USER.id||lo===0||co>=lo||st.owner&&st.owner!==USER.id){useCloud();return}
+  openModal(`<div class="acct"><h2>Quelle progression garder ?</h2><p>Ton compte a déjà une partie, et ce navigateur aussi.</p>
+  <div class="row"><button class="gold" id="kc">Le compte · ${co} boosters</button><button class="ghost" id="kl">Cet appareil · ${lo} boosters</button></div><p class="small mute">L'autre progression sera remplacée.</p></div>`);
+  $('kc').onclick=()=>{closeModal();useCloud()};
+  $('kl').onclick=()=>{closeModal();st.owner=USER.id;save();pushCloud();toast('Progression de cet appareil envoyée sur ton compte.')};
+}
+function account(){
+  if(!SB){openModal(`<div class="acct"><h2>Comptes joueurs</h2><p>Les comptes arrivent très bientôt. En attendant, ta progression est sauvegardée dans ce navigateur : utilise l'export (onglet Jeux) pour la garder.</p></div>`);return}
+  if(USER){openModal(`<div class="acct"><h2>${esc(pseudoOf(USER))}</h2><p>Ta progression est sauvegardée en ligne automatiquement. Connecte-toi avec le même pseudo sur un autre appareil pour la retrouver.</p>
+    <p class="small mute">Statut : <span class="sync ${SYNC==='ok'?'ok':SYNC==='busy'?'busy':'err'}"></span> ${SYNC==='ok'?'synchronisé':SYNC==='busy'?'synchronisation…':'erreur de synchronisation'}</p>
+    <div class="row"><button class="ghost" id="sNow">Synchroniser maintenant</button><button class="ghost" id="sOut">Se déconnecter</button></div></div>`);
+    $('sNow').onclick=async()=>{await pushCloud();toast('Sauvegardé !')};
+    $('sOut').onclick=async()=>{await pushCloud();await SB.auth.signOut();closeModal();toast('Déconnecté. Ta partie reste sur ce navigateur.')};return}
+  let mode='up';
+  const draw=()=>{openModal(`<div class="acct"><h2>${mode==='up'?'Crée ton compte':'Connexion'}</h2>
+    <div class="tabs2"><button aria-pressed="${mode==='up'}" data-mode="up">Créer un compte</button><button aria-pressed="${mode==='in'}" data-mode="in">J'ai un compte</button></div>
+    <p class="small mute">${mode==='up'?'Juste un pseudo et un mot de passe. Ta progression actuelle sera rattachée à ton compte et retrouvable sur tous tes appareils.':'Retrouve ta progression sur cet appareil.'}</p>
+    <form id="af" class="acct"><label>Pseudo<input id="ap" autocomplete="username" maxlength="16" required pattern="[A-Za-z0-9_]{3,16}" placeholder="3 à 16 lettres, chiffres ou _"></label>
+    <label>Mot de passe<input id="aw" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}" minlength="6" required placeholder="6 caractères minimum"></label>
+    <div class="err" id="ae"></div><button class="gold big" type="submit">${mode==='up'?'Créer mon compte':'Se connecter'}</button></form></div>`);
+    $('mbox').querySelector('.tabs2').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;draw()}};
+    $('af').onsubmit=async e=>{e.preventDefault();const p=$('ap').value.trim(),w=$('aw').value;
+      if(!/^[A-Za-z0-9_]{3,16}$/.test(p)){$('ae').textContent='Pseudo : 3 à 16 lettres, chiffres ou _.';return}
+      $('ae').textContent='…';
+      const r=mode==='up'?await SB.auth.signUp({email:emailOf(p),password:w,options:{data:{pseudo:p}}}):await SB.auth.signInWithPassword({email:emailOf(p),password:w});
+      if(r.error){const m=r.error.message||'';$('ae').textContent=/registered|exists/i.test(m)?'Ce pseudo est déjà pris.':/Invalid login/i.test(m)?'Pseudo ou mot de passe incorrect.':/Password/i.test(m)?'Mot de passe trop court (6 caractères minimum).':'Erreur : '+m;return}
+      if(mode==='up'&&!r.data.session){$('ae').textContent="Compte créé, mais la confirmation par e-mail est activée côté serveur : préviens Simon.";return}
+      closeModal();sfx('level')};
+  };draw();
+}
+if(SB){SB.auth.onAuthStateChange((ev,session)=>{const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)setTimeout(pullCloud,0);if(!u)setSync('off')})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&USER&&SYNC==='busy')pushCloud()});
+$('hAcct').onclick=account;
+
 /* ================= AVIS ================= */
 function feedback(){
   const sum=`HexPocket · ${rankLabel(st.rank.s)} · ${st.stats.open} boosters · ${cntTotal()} cartes · ${st.stats.wins}V/${st.stats.games-st.stats.wins}D · ${innerWidth<700?'mobile':'ordi'}`;
@@ -707,7 +789,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape')closeModal();
   if(e.key!==' '||e.target.closest('input,textarea,select,button'))return;
   const r=$('reveal');
-  if(r&&r.classList.contains('on')){e.preventDefault();if(!REV.multi&&!REV.flipped&&REV.flip)REV.flip();else{const b=$('rNext')||$('rDone');if(b)b.click()}return}
+  if(r&&r.classList.contains('on')){e.preventDefault();if(!REV.multi)tap();else if($('rDone'))$('rDone').click();return}
   if(view==='boosters'&&!$('modal').classList.contains('on')){e.preventDefault();openPacks(1)}
 });
 setInterval(()=>{const e0=st.en,t0=st.tk;regen();if(st.en!==e0||st.tk!==t0){save();if(view==='boosters'&&!($('reveal')&&$('reveal').classList.contains('on')))rerender();else if(view==='arena'&&!MATCH)rerender()}hud();tickEn();tickTk()},1000);
@@ -716,12 +798,13 @@ setInterval(()=>{const e0=st.en,t0=st.tk;regen();if(st.en!==e0||st.tk!==t0){save
 function welcome(){
   openModal(`<div style="display:grid;gap:14px;padding:6px"><h1>Bienvenue sur <em>HexPocket</em></h1>
   <p>Collectionne les <b>${fmt(CARDS.length)} cartes</b> : chaque skin de chaque champion de League of Legends, rangé par région de Runeterra.</p>
-  <ul style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Boosters</b> : 6 cartes, et une Légendaire garantie au moins tous les 10 boosters. La rareté suit le vrai tier du skin.</li><li><b>Arène</b> : bannis, choisis tes tactiques, déclenche tes Ultimes et grimpe d'Iron IV à Challenger.</li><li><b>Partenaires</b> : ouvre 3 boosters pour faire éclore ton premier compagnon.</li><li><b>Missions</b> : chaque palier a les siennes, à terminer pour être promu.</li></ul>
-  <p class="mute small">Cadeau de bienvenue : 300 Essence et 3 énergies bonus. Le son se coupe avec 🔊 en haut.</p><button class="gold big" id="wOk">C'est parti</button></div>`);
+  <ul style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Boosters</b> : 6 cartes, et une Légendaire garantie au moins tous les 10 boosters. La rareté suit le vrai tier du skin dans LoL, de Classique à Transcendant.</li><li><b>Arène</b> : bannis, choisis tes tactiques, déclenche tes Ultimes et grimpe d'Iron IV à Challenger.</li><li><b>Partenaires</b> : ouvre 3 boosters pour faire éclore ton premier compagnon.</li><li><b>Missions</b> : chaque palier a les siennes, à terminer pour être promu.</li></ul>
+  <p class="mute small">Cadeau de bienvenue : 300 Essence et 3 énergies bonus. Le son se coupe avec 🔊 en haut.</p><div class="row"><button class="gold big" id="wOk" style="flex:1">C'est parti</button>${SB?'<button class="ghost" id="wAcc">Créer un compte</button>':''}</div></div>`);
   $('wOk').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();setTimeout(flushUnlocks,300)};
+  if($('wAcc'))$('wAcc').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();account()};
 }
 function dailyGift(){const d=today();if(st.seen&&st.gift!==d){st.gift=d;st.bonus+=3;save();setTimeout(()=>toast('Cadeau du jour : +3 énergie bonus !'),700)}}
-document.documentElement.style.setProperty('--hexbg',ART.BACK);
+document.documentElement.style.setProperty('--hexbg',ART.BACK);document.documentElement.style.setProperty('--cardback',ART.CARDBACK);
 fetch('data.json').then(r=>r.json()).then(d=>{
   V=d.v;REG=d.regions;LINES=d.lines;
   CH=d.champs.map(c=>({dd:c[0],name:c[1],title:c[2],tags:c[3],r:c[4]}));

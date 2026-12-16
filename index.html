@@ -25,10 +25,12 @@
     <div class="pill" title="Énergie"><span class="bolt"></span><span id="hEn">10</span></div>
     <div class="pill" title="Essence bleue"><span class="ess"></span><span id="hEss">0</span></div>
     <button class="pill rankpill" id="hRank" data-v="arena" title="Ton rang"></button>
+    <button class="pill acctbtn" id="hAcct">Connexion</button>
     <button class="pill mute" id="hMute" aria-label="Couper le son">🔊</button>
   </div>
 </header>
 
+<div id="bgart"></div>
 <main id="app"><p class="loading">Chargement des 170 champions et de leurs skins…</p></main>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
@@ -39,6 +41,8 @@
   <p><b>HexPocket</b> est un projet de fan, gratuit, sans pub et sans achat. Ta progression est sauvegardée dans ce navigateur — pense à exporter ta sauvegarde (onglet Jeux → Sauvegarde).</p>
   <p>HexPocket a été créé selon la politique « Legal Jibber Jabber » de Riot Games en utilisant des éléments appartenant à Riot Games. Riot Games n'approuve ni ne sponsorise ce projet.</p>
 </footer>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="art.js"></script>
 <script src="app.js"></script>
 </body>
