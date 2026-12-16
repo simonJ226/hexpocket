@@ -19,3 +19,17 @@ language sql security definer set search_path = public as $$
   );
 $$;
 grant execute on function public.pseudo_dispo(text) to anon, authenticated;
+
+-- Classement public (pseudo, rang, LP, cartes, victoires)
+create or replace function public.classement()
+returns table(pseudo text, rang int, lp int, cartes int, victoires int)
+language sql security definer set search_path = public as $$
+  select s.pseudo,
+    coalesce((s.data->'rank'->>'s')::int,0),
+    coalesce((s.data->'rank'->>'lp')::int,0),
+    (select count(*) from jsonb_each_text(coalesce(s.data->'own','{}'::jsonb)) e where e.value::int > 0)::int,
+    coalesce((s.data->'stats'->>'wins')::int,0)
+  from public.saves s where s.pseudo is not null
+  order by 2 desc, 3 desc limit 200;
+$$;
+grant execute on function public.classement() to anon, authenticated;
