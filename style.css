@@ -698,3 +698,17 @@ body.gated header,body.gated main,body.gated footer,body.gated #bgart,body.gated
   .gfeat{grid-template-columns:repeat(2,minmax(0,1fr))}
   .gcap{display:none}.glegal{margin-top:-50px;padding:0 18px 20px}
 }
+
+/* paliers de collection */
+.chests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.chest{display:grid;justify-items:center;gap:4px;padding:12px 8px;min-height:0;border:1px solid var(--gline);background:#010a13cc;border-radius:2px;text-align:center}
+.chest i{width:38px;height:30px;background:linear-gradient(#785a28,#463714);clip-path:polygon(8% 30%,50% 0,92% 30%,92% 100%,8% 100%);position:relative}
+.chest b{font:700 18px Cinzel,serif;color:var(--gold2)}
+.chest small{font-size:11px;color:var(--mute);line-height:1.25}
+.chest.ready{border-color:var(--gold);background:linear-gradient(#c8aa6e22,#010a13);animation:glowC 1.2s ease-in-out infinite}
+.chest.ready i{background:linear-gradient(#f0e6d2,#c8aa6e);animation:wobble 1.4s ease-in-out infinite}
+.chest.ready small{color:var(--gold2);font-weight:800}
+.chest.done{opacity:.5}.chest.done i{background:#2a3a4a}
+.chest:disabled{cursor:default}
+.setlist button.rdy{border-color:var(--gold);box-shadow:0 0 14px #c8aa6e44}
+@media(max-width:560px){.chests{grid-template-columns:repeat(2,minmax(0,1fr))}}
