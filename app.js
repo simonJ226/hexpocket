@@ -90,12 +90,12 @@ const DAILY=[
 let CARDS=[],BYID={},CH=[],REG=[],LINES={},BYREG=[],BYLINE={},V='';
 const KEY='hexpocket_save_v1';
 const fresh=()=>({ess:300,en:10,enT:Date.now(),bonus:3,tk:MAXT,tkT:Date.now(),own:{},set:0,pity:0,mute:false,
-  stats:{open:0,wins:0,games:0,guess:0,craft:0,news:0,leg:0,myth:0,ult:0,drake:0},rank:{s:0,lp:0,peak:0,streak:0},team:[0,0,0,0,0],
+  stats:{open:0,wins:0,games:0,guess:0,craft:0,news:0,leg:0,myth:0,ult:0,drake:0,duels:0,duelw:0,evc:0},rank:{s:0,lp:0,peak:0,streak:0},team:[0,0,0,0,0],
   claimed:{},daily:{},guess:{},seen:false,gift:'',partner:{active:'',un:{},xp:{},skin:{},q:{}}});
 let st=fresh();
 function load(x){const f=fresh();return {...f,...x,stats:{...f.stats,...(x.stats||{})},rank:{...f.rank,...(x.rank||{})},partner:{...f.partner,...(x.partner||{}),q:{...((x.partner||{}).q||{})}}}}
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x)st=load(x)}catch(e){}
-const save=()=>{st.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(typeof schedulePush==='function')schedulePush()};
+const save=()=>{st.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(typeof schedulePush==='function')schedulePush();if(typeof schedAch==='function')schedAch()};
 
 /* ================= OUTILS ================= */
 const $=id=>document.getElementById(id);
@@ -273,35 +273,73 @@ function packHTML(ri,id){
     <div class="pbody"><div class="collage">${sig.map(c=>`<img src="${img(c)}" alt="">`).join('')}</div><div class="pglow"></div><div class="pcrest">${ART.crest(r)}</div>
     <div class="plbl"><h3>${esc(r)}</h3><small>6 CARTES · EXTENSION ${ri+1}</small></div></div><div class="sheen"></div></div>`;
 }
+
+/* ================= ÉVÉNEMENT DE LA SEMAINE ================= */
+const EVL=['Merveilles hivernales','PROJET','Fleur spirituelle','K/DA','Lune de sang','Pulsar sombre','Gardiens des étoiles (saison 4)','Arcane','Infernaux','Cosmique',"Élus de l'hiver",'Fête à la piscine','Académie du combat','Monde des dragons','Hextech','Sorcière','True Damage','Héros de guerre','Donjons & Barons','Assemblée'];
+const mondayOf=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+let EVC=null;
+function curEvent(){
+  const m=mondayOf(),key=`${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}`;
+  if(EVC&&EVC.key===key)return EVC.E;
+  const wk=Math.round((m-new Date(2026,11,14))/(7*864e5)),names=EVL.filter(n=>Object.values(LINES).includes(n));let E=null;
+  if(names.length){const name=names[((wk%names.length)+names.length)%names.length],id=Object.keys(LINES).find(k=>LINES[k]===name),cards=(BYLINE[id]||[]).slice().sort((a,b)=>b.t-a.t);
+    if(cards.length>=10){const end=new Date(m);end.setDate(end.getDate()+7);E={key,name,id,cards,end,steps:[5,10,Math.min(15,cards.length)]}}}
+  EVC={key,E};return E;
+}
+const EVR=[{t:'500 Essence',f:()=>{st.ess+=500}},{t:'Booster Mythique garanti + 1 000 Essence',f:()=>{st.forceMyth=1;st.bonus+=1;st.ess+=1000}},{t:'2 500 Essence + 10 énergie',f:()=>{st.ess+=2500;st.bonus+=10}}];
+function evLeft(E){const ms=E.end-Date.now();if(ms<=0)return 'se termine';const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return `fin dans ${d?d+' j ':''}${h} h${d?'':' '+String(m).padStart(2,'0')}`}
+const evReady=E=>E&&E.steps.some((n,i)=>!(st.evq||{})[E.key+'-'+i]&&E.cards.filter(owned).length>=n);
+function evBtn(E,on){
+  const C=E.cards[0];
+  return `<button class="evbtn" id="evb" aria-pressed="${on}"><img src="${splash(C)}" alt="" loading="lazy"><span class="evtag">★ Événement de la semaine${evReady(E)?' <i class="newdot"></i>':''}</span><b>${esc(E.name)}</b><small>${E.cards.filter(owned).length}/${E.cards.length} cartes · ${evLeft(E)}</small><em>${on?'Booster événement sélectionné':'Ouvrir ce booster'}</em></button>`;
+}
+function evQuests(E){
+  const h=E.cards.filter(owned).length;st.evq=st.evq||{};
+  return `<div class="evq" id="evq"><b class="small">Défis de l'événement</b>${E.steps.map((n,i)=>{const k=E.key+'-'+i,done=st.evq[k],ok=h>=n;return `<div class="evs ${done?'done':ok?'ready':''}"><span>Possède <b>${n}</b> cartes ${esc(E.name)} <span class="mute">(${Math.min(h,n)}/${n})</span><br><small class="mute">${EVR[i].t}</small></span>${done?'<span class="ck">✓</span>':ok?`<button class="gold" data-eq="${i}">Réclamer</button>`:''}</div>`}).join('')}</div>`;
+}
+function evClaim(E,i,b){
+  const k=E.key+'-'+i;st.evq=st.evq||{};if(st.evq[k]||E.cards.filter(owned).length<E.steps[i])return;
+  st.evq[k]=1;EVR[i].f();st.stats.evc++;save();sfx('r4');haptic([20,40,60]);const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top,'#f0d58c',40,180);toast(`Défi réussi : ${EVR[i].t}`);rerender();
+}
+function evPackHTML(E){
+  const sig=E.cards.slice(0,3);
+  return `<div class="pack evpack" id="pack" tabindex="0" role="button" aria-label="Ouvrir un booster événement ${esc(E.name)}" style="--p1:#2a1250;--p2:#0a1428;--pa:#f0d58c;--pb:#c86bff">
+    <div class="strip"><span>ÉVÉNEMENT</span></div>
+    <div class="pbody"><div class="collage">${sig.map(c=>`<img src="${img(c)}" alt="">`).join('')}</div><div class="pglow"></div><div class="pcrest evstar">★</div>
+    <div class="plbl"><h3>${esc(E.name)}</h3><small>6 CARTES · ÉDITION LIMITÉE</small></div></div><div class="sheen"></div></div>`;
+}
 VIEWS.boosters=()=>{
-  const ri=st.set,r=REG[ri],cards=BYREG[ri],have=cards.filter(owned).length,e=energy();
+  const E=curEvent(),evOn=!!(st.evOn&&E),ri=st.set,r=evOn?E.name:REG[ri],cards=evOn?E.cards:BYREG[ri],have=cards.filter(owned).length,e=energy();
   const ti=tierOf(st.rank.s),pin=MIS[ti].find(m=>!misDone(m)),a=act();
-  const bc=BYREG[ri].find(c=>c.t===0);if(bc)$('bgart').style.backgroundImage=`url(${splash(bc)})`;
+  const bc=evOn?E.cards[0]:BYREG[ri].find(c=>c.t===0);if(bc)$('bgart').style.backgroundImage=`url(${splash(bc)})`;
   $('app').innerHTML=`<section class="bwrap">
   <div>
     <h1>Ouvre un <em>booster</em>.</h1>
-    <div class="setgrid" id="sets">${REG.map((x,i)=>{const h=BYREG[i].filter(owned).length,C=ART.colors(x);return `<button class="setbtn" aria-pressed="${i===ri}" data-s="${i}"><span class="sic" style="background:linear-gradient(135deg,${C.bg[0]},${C.bg[1]})">${ART.crest(x)}</span><div><span>${esc(x)}${master(i)?' <i class="crown" title="Maître de région">♛</i>':''}</span><small>${h}/${BYREG[i].length}</small></div></button>`}).join('')}</div>
+    ${E?evBtn(E,evOn):''}<div class="setgrid" id="sets">${REG.map((x,i)=>{const h=BYREG[i].filter(owned).length,C=ART.colors(x);return `<button class="setbtn" aria-pressed="${!evOn&&i===ri}" data-s="${i}"><span class="sic" style="background:linear-gradient(135deg,${C.bg[0]},${C.bg[1]})">${ART.crest(x)}</span><div><span>${esc(x)}${master(i)?' <i class="crown" title="Maître de région">♛</i>':''}</span><small>${h}/${BYREG[i].length}</small></div></button>`}).join('')}</div>
     <div class="panel" style="display:grid;gap:14px">
-      <div class="row" style="justify-content:space-between"><div><h2>${esc(r)}</h2><p class="mute small">${have}/${cards.length} cartes · 6 cartes · 1 Épique ou mieux garantie</p></div><div class="bar" style="width:140px"><i style="width:${have/cards.length*100}%"></i></div></div>
+      <div class="row" style="justify-content:space-between"><div><h2>${esc(r)}</h2><p class="mute small">${evOn?`Événement · ${have}/${cards.length} cartes de la ligne · 2 cartes de la ligne par booster · <span id="evT">${evLeft(E)}</span>`:`${have}/${cards.length} cartes · 6 cartes · 1 Épique ou mieux garantie`}</p></div><div class="bar" style="width:140px"><i style="width:${have/cards.length*100}%"></i></div></div>
       <div><div class="row small" style="justify-content:space-between"><b>${e} énergie${st.bonus?` <span class="mute">(dont ${st.bonus} bonus)</span>`:''}</b><span class="mute" id="enNext"></span></div>
       <div class="energy">${Array.from({length:maxE()},(_,i)=>`<i class="${i<st.en?'on':''}"></i>`).join('')}</div></div>
       <div class="pity"><span>Légendaire ou mieux garantie dans <b>${PITY-st.pity}</b> booster${PITY-st.pity>1?'s':''}</span><div class="bar"><i style="width:${st.pity/PITY*100}%;background:linear-gradient(90deg,#9b5cff,#d79bff)"></i></div></div>
       <div class="row"><button class="gold big" id="open1" style="flex:1" ${e<1?'disabled':''}>Ouvrir <small>(Espace)</small></button><button class="ghost" id="openAll" ${e<2?'disabled':''}>Tout ouvrir (${e})</button></div>
       ${pin?`<div class="pinned">📌 <b>Mission ${esc(TIERS[ti].n)}</b> · ${misText(pin)} <span class="mute">(${misProg(pin).join('/')})</span></div>`:''}
+      ${evOn?evQuests(E):''}
       <details><summary class="small mute" style="cursor:pointer">Contenu et taux de ce booster</summary><div class="rates" style="margin-top:10px">${[[0,'≈ 20 %',20],[1,'≈ 55 %',55],[2,'≈ 3 %',4],[3,'1 garantie',100],[4,'≈ 1 sur 5',20],[5,'≈ 1 sur 15',7],[6,'≈ 1 sur 65',2],[7,'≈ 1 sur 170',1],[8,'≈ 1 sur 330',1]].map(([t,l,w])=>`<div><span style="width:120px" class="row" >${gemHTML(t,'xs')}${RAR[t].k}</span><b><i style="width:${w}%;background:${RAR[t].c}"></i></b><span class="mute" style="width:80px;text-align:right">${l}</span></div>`).join('')}
       <p class="mute small" style="margin-top:6px">${RAR.map((R,t)=>`${R.k} : ${cards.filter(c=>c.t===t).length}`).join(' · ')}</p></div></details>
     </div>
   </div>
-  <div class="packzone">${a?`<div class="buddy">${ART.partner(a,st.partner.skin[a]||0,{cls:'bob'})}<div class="bubble" id="bubble"></div></div>`:`<div class="buddy"><div class="egg small"></div><div class="bubble">${st.stats.open>=3?'Ton partenaire s\'éveille…':`Ouvre ${3-st.stats.open} booster${3-st.stats.open>1?'s':''} pour réveiller ton partenaire…`}</div></div>`}${packHTML(ri,'pack')}<p class="mute small">Clique sur le booster pour le déchirer</p></div>
+  <div class="packzone">${a?`<div class="buddy">${ART.partner(a,st.partner.skin[a]||0,{cls:'bob'})}<div class="bubble" id="bubble"></div></div>`:`<div class="buddy"><div class="egg small"></div><div class="bubble">${st.stats.open>=3?'Ton partenaire s\'éveille…':`Ouvre ${3-st.stats.open} booster${3-st.stats.open>1?'s':''} pour réveiller ton partenaire…`}</div></div>`}${evOn?evPackHTML(E):packHTML(ri,'pack')}<p class="mute small">Clique sur le booster pour le déchirer</p></div>
   </section>`;
-  $('sets').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){st.set=+b.dataset.s;save();sfx('click');rerender()}};
+  $('sets').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){st.set=+b.dataset.s;st.evOn=0;save();sfx('click');rerender()}};
+  if($('evb'))$('evb').onclick=()=>{st.evOn=st.evOn?0:1;save();sfx('click');rerender()};
+  if($('evq'))$('evq').onclick=ev=>{const b=ev.target.closest('[data-eq]');if(b)evClaim(E,+b.dataset.eq,b)};
   $('open1').onclick=()=>openPacks(1);$('openAll').onclick=()=>openPacks(energy());
   $('pack').onclick=()=>openPacks(1);$('pack').onkeydown=ev=>{if(ev.key==='Enter')openPacks(1)};
   tilt($('pack'));
   if(a){const c=pqCur(a),tips=[`Je sens quelque chose de rare dans ${r}…`,`Encore un ? Allez !`,`Plus que ${PITY-st.pity} avant la Légendaire assurée.`,`Bonus actif : ${PART[a].desc(alv())}.`];if(c&&c.q&&!c.locked)tips.push(`Ma quête : ${c.q.txt} (${c.p}/${c.q.n})`);if(c&&c.ok)tips.push('Ma quête est terminée, viens réclamer !');$('bubble').textContent=pick(tips)}
   tickEn();
 };
-function tickEn(){const el=$('enNext');if(!el)return;el.textContent=st.en<maxE()?`+1 dans ${mmss(EREG-(Date.now()-st.enT))}`:'Énergie pleine'}
+function tickEn(){const ev=$('evT'),E0=ev&&curEvent();if(E0)ev.textContent=evLeft(E0);const el=$('enNext');if(!el)return;el.textContent=st.en<maxE()?`+1 dans ${mmss(EREG-(Date.now()-st.enT))}`:'Énergie pleine'}
 
 function rollTier(slot,force){
   const x=Math.random();let t;
@@ -313,9 +351,10 @@ function rollTier(slot,force){
   if(slot===5&&st.forceMyth&&t<5){t=5;st.forceMyth=0}
   return t;
 }
+const nearT=(pool,t)=>{for(let d=0;d<9;d++)for(const x of d?[t-d,t+d]:[t]){if(x<0||x>8)continue;const p=pool.filter(c=>c.t===x);if(p.length)return pick(p)}return pick(pool)};
 function drawPack(ri){
-  const force=st.pity>=PITY-1,pool=BYREG[ri],by=t=>pool.filter(c=>c.t===t),out=[];
-  for(let s=0;s<6;s++){let t=rollTier(s,s===5&&force),p=by(t);while(!p.length&&t>0){t--;p=by(t)}out.push(pick(p))}
+  const E=ri==='ev'&&curEvent(),force=st.pity>=PITY-1,out=[];
+  for(let s=0;s<6;s++){const t=rollTier(s,s===5&&force),pool=E?(s>=4?E.cards:CARDS):BYREG[ri];out.push(nearT(pool,t))}
   const best=Math.max(...out.map(c=>c.t));st.pity=best>=4?0:st.pity+1;
   return out.sort((a,b)=>a.t-b.t);
 }
@@ -326,7 +365,7 @@ function openPacks(n){
   regen();n=Math.min(n,energy());if(n<1){toast("Plus d'énergie ! Elle se recharge toute seule.");return}
   if(REV.opening)return;REV.opening=true;
   const pk=$('pack'),pull=[],essB=1+bonusOf('hexi')*.02;
-  for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(st.set)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=Math.round(RAR[c.t].ess*essB);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id]})}}
+  const evp=st.evOn&&curEvent()?'ev':st.set;for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(evp)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=Math.round(RAR[c.t].ess*essB);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id]})}}
   st.stats.open+=n;bump('open',n);checkUnlocks();addXP(10*n);save();
   const best=Math.max(...pull.map(p=>p.c.t));
   REV={pull,i:0,multi:n>1,state:'up',best,opening:true};
@@ -586,7 +625,7 @@ VIEWS.arena=()=>{
       <button class="gold big" id="play" style="width:100%" ${!full||st.tk<1?'disabled':''}>${!full?'Complète ton équipe':st.tk<1?'Plus de tickets':'Trouver une partie classée'}</button>
     </div>
   </section>
-  ${SB?`<section class="panel" style="margin-top:24px" id="board"><div class="row" style="justify-content:space-between"><h2>Classement</h2><div class="tabs2" id="btabs"><button aria-pressed="${BT==='rang'}" data-bt="rang">Arène</button><button aria-pressed="${BT==='cartes'}" data-bt="cartes">Collection</button></div></div><div id="blist" class="blist"><p class="mute small">Chargement…</p></div>${USER?'':`<p class="small mute" style="margin-top:10px">Crée un compte pour apparaître dans le classement.</p>`}</section>`:''}`;
+  ${SB?`<section class="panel" style="margin-top:24px" id="board"><div class="row" style="justify-content:space-between"><h2>Classement</h2><div class="tabs2" id="btabs"><button aria-pressed="${BT==='rang'}" data-bt="rang">Arène</button><button aria-pressed="${BT==='cartes'}" data-bt="cartes">Collection</button></div></div><p class="small mute" style="margin:4px 0 10px">Clique sur un joueur pour voir sa vitrine et défier son équipe en duel amical.</p><div id="blist" class="blist"><p class="mute small">Chargement…</p></div>${USER?'':`<p class="small mute" style="margin-top:10px">Crée un compte pour apparaître dans le classement.</p>`}</section>`:''}`;
   if(SB)board();
   $('auto').onclick=()=>{autoTeam();sfx('click');rerender()};
   $('app').querySelector('.team').onclick=e=>{const sl=e.target.closest('[data-slot]');if(sl)pickFor(+sl.dataset.slot)};
@@ -607,8 +646,26 @@ function profile(r){
   if(!r)return;const ti=tierOf(r.rang),v=(r.vitrine||[]).map(id=>BYID[id]).filter(Boolean);
   openModal(`<div class="prof"><div class="pemb">${emblem(ti)}</div><div><span class="fstage">Invocateur</span><h2>${esc(r.pseudo)}</h2><p>${rankLabel(r.rang)} · ${r.lp} LP</p>
   <div class="pstats"><div><b>${fmt(r.cartes)}</b><small>cartes</small></div><div><b>${(Math.round(r.cartes/CARDS.length*1000)/10).toLocaleString('fr-FR')} %</b><small>du jeu</small></div><div><b>${r.victoires}</b><small>victoires</small></div></div></div></div>
+  ${duelHTML(r)}${r.succes!=null?`<p class="small mute" style="margin-top:10px">🏅 ${r.succes} succès débloqués sur ${ACH.length}</p>`:''}
   <h3 style="margin:18px 0 10px">Vitrine</h3><div class="vslots big nozoom">${v.length?v.map(c=>cardHTML(c,{live:1,eager:1})).join(''):`<p class="mute small">${r.vitrine?'Aucune carte en vitrine pour l\'instant.':'Les vitrines des joueurs arrivent très bientôt.'}</p>`}</div>`,1);
   $('mbox').querySelectorAll('.card').forEach(tilt);
+  if($('duelGo'))$('duelGo').onclick=()=>startDuel(r);
+}
+const DUELMAX=3;
+const duelTeam=r=>Array.isArray(r.equipe)&&r.equipe.length===5&&r.equipe.every(id=>BYID[id])?r.equipe.map(id=>BYID[id]):null;
+function duelHTML(r){
+  const me=USER&&pseudoOf(USER);if(r.pseudo===me)return '';
+  if(r.equipe===undefined)return `<p class="small mute" style="margin-top:12px">⚔ Les duels contre les équipes des joueurs arrivent très bientôt.</p>`;
+  const T=duelTeam(r);if(!T)return `<p class="small mute" style="margin-top:12px">⚔ Ce joueur n'a pas encore d'équipe complète.</p>`;
+  const d=today(),left=DUELMAX-(st.duelD&&st.duelD.day===d?st.duelD.n:0);
+  return `<div class="duelbox"><div class="dteam">${T.map(c=>`<img src="${img(c)}" alt="${esc(c.name)}" title="${esc(c.name)}" class="t${c.t}">`).join('')}</div><button class="gold" id="duelGo">⚔ Défier son équipe</button><small class="mute">Duel amical : pas de LP en jeu. ${left>0?`+150 Essence par victoire (encore ${left} aujourd'hui)`:"Récompenses du jour déjà gagnées, mais tu peux rejouer pour l'honneur"}.</small></div>`;
+}
+function startDuel(r){
+  const T=duelTeam(r);if(!T)return;
+  if(MATCH){toast('Termine ton match en cours d\'abord.');return}
+  if(!teamCards().every(Boolean)){closeModal();toast('Complète ton équipe de 5 pour défier quelqu\'un.');go('arena');return}
+  newMatch();Object.assign(MATCH,{foe:T.slice(),name:r.pseudo,duel:r.pseudo,s:Math.max(r.rang||0,8)});
+  closeModal();sfx('r2');go('arena');window.scrollTo(0,0);
 }
 function tickTk(){const t=$('tkNext');if(t)t.textContent=st.tk<MAXT?`+1 dans ${mmss(tReg()-(Date.now()-st.tkT))}`:''}
 function pickFor(l){
@@ -652,7 +709,7 @@ function renderMatch(){
   if(M.stage==='end')$('again').onclick=()=>{MATCH=null;rerender()};
 }
 const ultOf=M=>M.me.map((c,i)=>({c,i})).filter(x=>x.c.t>=4).sort((a,b)=>b.c.t-a.c.t)[0];
-function startGame(){const M=MATCH;M.mySyn=synergies(M.me,st.team).reduce((a,x)=>a+x.v,0);M.foeSyn=rnd(0,.1)+Math.min(.12,M.s*.004);M.stage='pick';M.log.push(M.ban?`Tu bannis <b>${esc(champ(M.ban).name)}</b>.`:'Aucun ban.');M.log.push('Bienvenue dans la Faille !');rerender()}
+function startGame(){const M=MATCH;M.mySyn=synergies(M.me,st.team).reduce((a,x)=>a+x.v,0);M.foeSyn=M.duel?synergies(M.foe,M.foe.map(c=>c.id)).reduce((a,x)=>a+x.v,0):rnd(0,.1)+Math.min(.12,M.s*.004);M.stage='pick';M.log.push(M.ban?`Tu bannis <b>${esc(champ(M.ban).name)}</b>.`:'Aucun ban.');M.log.push('Bienvenue dans la Faille !');rerender()}
 const contest=(a,b)=>a*rnd(.85,1.15)>=b*rnd(.85,1.15);
 function resolvePhase(myT){
   const M=MATCH,ph=Math.min(M.ph,4);
@@ -713,6 +770,11 @@ function resolvePhase(myT){
 }
 function finishMatch(win){
   const M=MATCH,s0=st.rank.s,ti0=tierOf(s0);
+  if(M.duel){const d=today();if(!st.duelD||st.duelD.day!==d)st.duelD={day:d,n:0};st.stats.duels++;let gain=0;
+    if(win){st.stats.duelw++;if(st.duelD.n<DUELMAX){st.duelD.n++;gain=150;st.ess+=gain;addXP(15)}}
+    save();Object.assign(M,{stage:'end',win,lp:0,gain,msg:'',up:false});sfx(win?'win':'lose');rerender();
+    if(win&&!reduced()){const r=$('app').querySelector('.result').getBoundingClientRect();burst(r.left+r.width/2,r.top+30,'#2bd47d',44,280)}
+    setTimeout(flushUnlocks,1200);return}
   st.stats.games++;bump('play');
   let lp,msg='',up=false;
   if(win){st.stats.wins++;bump('win');st.rank.streak++;lp=18+Math.floor(rnd(0,9))+(st.rank.streak>=3?4:0);st.rank.lp+=lp;st.ess+=20+ti0*10;addXP(20);
@@ -727,7 +789,7 @@ function finishMatch(win){
   if(win&&!reduced()){const r=$('app').querySelector('.result').getBoundingClientRect();burst(r.left+r.width/2,r.top+30,'#2bd47d',44,280)}
   checkUnlocks();if(up)setTimeout(celebrate,1000);else setTimeout(flushUnlocks,1200);
 }
-function endHTML(){const M=MATCH;return `<div class="result ${M.win?'win':'lose'}">${M.win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">${M.lp>0?'+':''}${M.lp} LP${M.win?` · +${20+tierOf(M.s)*10} Essence`:''} · ${rankLabel(st.rank.s)} · ${st.rank.lp} LP</div></div>${M.msg?`<p class="pinned small" style="margin-top:10px">${esc(M.msg)}</p>`:''}<div class="row" style="justify-content:center;margin-top:12px"><button class="gold big" id="again">Retour à l'Arène</button></div>`}
+function endHTML(){const M=MATCH;if(M.duel)return `<div class="result ${M.win?'win':'lose'}">${M.win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">Duel amical contre ${esc(M.duel)} · ${M.gain?`+${M.gain} Essence`:M.win?'récompenses de duel du jour déjà gagnées':'pas de LP en jeu'}</div></div><div class="row" style="justify-content:center;margin-top:12px"><button class="gold big" id="again">Retour à l'Arène</button></div>`;return `<div class="result ${M.win?'win':'lose'}">${M.win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">${M.lp>0?'+':''}${M.lp} LP${M.win?` · +${20+tierOf(M.s)*10} Essence`:''} · ${rankLabel(st.rank.s)} · ${st.rank.lp} LP</div></div>${M.msg?`<p class="pinned small" style="margin-top:10px">${esc(M.msg)}</p>`:''}<div class="row" style="justify-content:center;margin-top:12px"><button class="gold big" id="again">Retour à l'Arène</button></div>`}
 function celebrate(){
   const s=st.rank.s,ti=tierOf(s);sfx('r4');
   openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:200px" class="emb glowup">${emblem(ti)}</div><p class="mute">Promotion !</p><h1>${rankLabel(s)}</h1><p>${tierOf(s-1)!==ti?`Nouveau palier : <b>+${fmt(400*(ti+1))} Essence</b> et <b>+5 énergie bonus</b>. De nouvelles missions de rang sont disponibles.`:`+${fmt(100*(ti+1))} Essence bleue`}</p><button class="gold" id="cOk">Continuer</button></div>`);
@@ -761,14 +823,93 @@ VIEWS.partenaire=()=>{
 };
 
 /* ================= MISSIONS ================= */
+
+/* ================= SUCCÈS ================= */
+const ownT=t=>{let n=0;for(const c of CARDS)if(c.t===t&&owned(c))n++;return n};
+const linesDone=()=>Object.keys(BYLINE).filter(k=>BYLINE[k].length>=3&&BYLINE[k].every(owned)).length;
+const regAt=p=>BYREG.filter(L=>L.length&&L.filter(owned).length/L.length*100>=p).length;
+const maxLv=()=>Math.max(0,...Object.keys(st.partner.un||{}).map(lvOf));
+const A=(id,cat,ic,n,d,g,r)=>({id,cat,ic,n,d,g,r});
+const ACH=[
+  A('b1','Boosters','✦','Premier déchirage','Ouvre ton premier booster',()=>[st.stats.open,1],100),
+  A('b10','Boosters','✦','Ça devient sérieux','Ouvre 10 boosters',()=>[st.stats.open,10],200),
+  A('b50','Boosters','✦','Accro au papier alu','Ouvre 50 boosters',()=>[st.stats.open,50],400),
+  A('b100','Boosters','✦','Centurion','Ouvre 100 boosters',()=>[st.stats.open,100],800),
+  A('b250','Boosters','✦','Machine à boosters','Ouvre 250 boosters',()=>[st.stats.open,250],1500),
+  A('b500','Boosters','✦','Mains d\'or','Ouvre 500 boosters',()=>[st.stats.open,500],2500),
+  A('b1000','Boosters','✦','Légende du déchirage','Ouvre 1 000 boosters',()=>[st.stats.open,1000],5000),
+  A('c50','Collection','❖','Petite collection','Possède 50 cartes différentes',()=>[cntTotal(),50],200),
+  A('c100','Collection','❖','Classeur bien rempli','Possède 100 cartes différentes',()=>[cntTotal(),100],400),
+  A('c250','Collection','❖','Archiviste','Possède 250 cartes différentes',()=>[cntTotal(),250],800),
+  A('c500','Collection','❖','Conservateur','Possède 500 cartes différentes',()=>[cntTotal(),500],1500),
+  A('c1000','Collection','❖','Musée de Runeterra','Possède 1 000 cartes différentes',()=>[cntTotal(),1000],3000),
+  A('call','Collection','❖','Collectionneur absolu','Possède les 2 144 cartes',()=>[cntTotal(),CARDS.length],20000),
+  A('r4','Raretés','◆','Légendaire !','Possède une carte Légendaire',()=>[cntTier(4),1],200),
+  A('r5','Raretés','◆','Mythe vivant','Possède une carte Mythique ou mieux',()=>[cntTier(5),1],400),
+  A('r6','Raretés','◆','Ultime','Possède une carte Ultime ou mieux',()=>[cntTier(6),1],1000),
+  A('r7','Raretés','◆','Exaltation','Possède une carte Exaltée ou mieux',()=>[cntTier(7),1],2000),
+  A('r8','Raretés','◆','Transcendance','Possède une carte Transcendante',()=>[cntTier(8),1],4000),
+  A('ru','Raretés','◆','Les sept Ultimes','Possède toutes les cartes Ultimes',()=>[ownT(6),CARDS.filter(c=>c.t===6).length],5000),
+  A('l1','Lignes','✧','Thème complet','Complète une ligne de skins',()=>[linesDone(),1],500),
+  A('l5','Lignes','✧','Styliste','Complète 5 lignes de skins',()=>[linesDone(),5],1500),
+  A('l15','Lignes','✧','Défilé de Runeterra','Complète 15 lignes de skins',()=>[linesDone(),15],4000),
+  A('g1','Régions','⬢','Premier coffre','Ouvre un coffre de collection',()=>[Object.keys(st.ms||{}).length,1],150),
+  A('g50','Régions','⬢','Explorateur','Collectionne 50 % d\'une région',()=>[regAt(50),1],600),
+  A('gm','Régions','⬢','Maître de région','Collectionne 100 % d\'une région',()=>[regAt(100),1],2000),
+  A('gall','Régions','⬢','Tour de Runeterra','Collectionne 50 % des 13 régions',()=>[regAt(50),REG.length],6000),
+  A('a1','Arène','⚔','Bienvenue dans la Faille','Joue un match classé',()=>[st.stats.games,1],100),
+  A('w1','Arène','⚔','Première victoire','Gagne un match',()=>[st.stats.wins,1],150),
+  A('w10','Arène','⚔','En forme','Gagne 10 matchs',()=>[st.stats.wins,10],400),
+  A('w50','Arène','⚔','Carry','Gagne 50 matchs',()=>[st.stats.wins,50],1200),
+  A('w100','Arène','⚔','Smurf','Gagne 100 matchs',()=>[st.stats.wins,100],2500),
+  A('pB','Arène','⚔','Sorti du Fer','Atteins Bronze IV',()=>[st.rank.peak,4],300),
+  A('pO','Arène','⚔','L\'or des braves','Atteins Or IV',()=>[st.rank.peak,12],800),
+  A('pD','Arène','⚔','Diamant brut','Atteins Diamant IV',()=>[st.rank.peak,24],2000),
+  A('pM','Arène','⚔','Maître de la Faille','Atteins Maître',()=>[st.rank.peak,28],3000),
+  A('pC','Arène','⚔','Challenger','Atteins Challenger',()=>[st.rank.peak,30],6000),
+  A('dr','Arène','⚔','Chasseur de dragons','Remporte 10 dragons',()=>[st.stats.drake,10],300),
+  A('d1','Duels','⚑','Défi relevé','Gagne un duel contre un autre joueur',()=>[st.stats.duelw,1],300),
+  A('d10','Duels','⚑','Terreur du classement','Gagne 10 duels',()=>[st.stats.duelw,10],1000),
+  A('p3','Partenaires','♥','Toute la bande','Débloque les 3 partenaires',()=>[Object.keys(st.partner.un||{}).length,3],500),
+  A('pl10','Partenaires','♥','Meilleurs amis','Monte un partenaire au niveau 10',()=>[maxLv(),10],600),
+  A('pl20','Partenaires','♥','Âme sœur','Monte un partenaire au niveau 20',()=>[maxLv(),20],2000),
+  A('k1','Divers','✚','Artisan','Fabrique une carte',()=>[st.stats.craft,1],100),
+  A('k10','Divers','✚','Forgeron','Fabrique 10 cartes',()=>[st.stats.craft,10],400),
+  A('q10','Divers','✚','Œil de lynx','Devine 10 champions',()=>[st.stats.guess,10],200),
+  A('q50','Divers','✚','Encyclopédie vivante','Devine 50 champions',()=>[st.stats.guess,50],600),
+  A('s7','Divers','✚','Fidèle','Atteins le jour 7 de la série de connexion',()=>[st.streak||0,7],700),
+  A('v3','Divers','✚','Vitrine complète','Mets 3 cartes en vitrine',()=>[(st.vitrine||[]).length,3],150),
+  A('e1','Divers','✚','Fan d\'événement','Réussis un défi d\'événement',()=>[st.stats.evc,1],300)
+];
+let ACHT=null;
+function schedAch(){if(ACHT||!CARDS.length)return;ACHT=setTimeout(()=>{ACHT=null;checkAch()},600)}
+function checkAch(){
+  const rv=$('reveal');if(REV.opening||(rv&&rv.classList.contains('on'))||document.body.classList.contains('gated')){schedAch();return}
+  st.ach=st.ach||{};const got=[];
+  for(const a of ACH){if(st.ach[a.id])continue;const [c,g]=a.g();if(c>=g){st.ach[a.id]=Date.now();st.ess+=a.r;got.push(a)}}
+  if(!got.length)return;
+  save();hud();
+  if(got.length>3){sfx('r4');achPop({ic:'🏅',n:`${got.length} succès débloqués d'un coup !`,r:got.reduce((x,a)=>x+a.r,0)})}else got.forEach((a,i)=>setTimeout(()=>{sfx('level');achPop(a)},i*1400));
+  if(view==='missions')rerender();
+}
+function achPop(a){
+  let el=$('achpop');if(!el){el=document.createElement('div');el.id='achpop';el.className='achpop';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.innerHTML=`<span class="aic">${a.ic}</span><div><small>Succès débloqué</small><b>${esc(a.n)}</b><span>+${fmt(a.r)} Essence</span></div>`;
+  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),3400);
+}
+function achHTML(){
+  st.ach=st.ach||{};const n=ACH.filter(a=>st.ach[a.id]).length,cats=[...new Set(ACH.map(a=>a.cat))];
+  return `<h2 style="margin:32px 0 6px" id="succes">Succès <span class="mute small">${n} / ${ACH.length}</span></h2><div class="bar" style="max-width:360px;margin-bottom:16px"><i style="width:${n/ACH.length*100}%"></i></div>
+  ${cats.map(cat=>`<h3 class="achcat">${cat}</h3><div class="achgrid">${ACH.filter(a=>a.cat===cat).map(a=>{const ok=!!st.ach[a.id],[c,g]=ok?[1,1]:a.g();return `<div class="ach ${ok?'ok':''}"><span class="aic">${a.ic}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small>${ok?`<small class="gold-t">Débloqué · +${fmt(a.r)} Essence</small>`:`<div class="bar"><i style="width:${Math.min(100,c/g*100)}%"></i></div><small class="mute">${fmt(Math.min(c,g))} / ${fmt(g)} · +${fmt(a.r)} Essence</small>`}</div></div>`}).join('')}</div>`).join('')}`;
+}
 VIEWS.missions=()=>{
   const ti=tierOf(st.rank.s),d=dailyState();
-  $('app').innerHTML=`<div class="view-head"><div><h1>Missions</h1><p>Les missions de rang débloquent ta promotion vers le palier suivant de l'Arène. Les quêtes du jour se renouvellent à minuit.</p></div></div>
+  $('app').innerHTML=`<div class="view-head"><div><h1>Missions</h1><p>Les missions de rang débloquent ta promotion vers le palier suivant de l'Arène. Les quêtes du jour se renouvellent à minuit.</p></div><a class="ghost achlink" href="#missions" onclick="document.getElementById('succes').scrollIntoView({behavior:'smooth'});return false">🏅 Succès ${ACH.filter(a=>(st.ach||{})[a.id]).length}/${ACH.length}</a></div>
   <h2 style="margin-bottom:12px">Quêtes du jour</h2>
   <div class="daily">${d.ids.map(id=>{const q=DAILY.find(x=>x.id===id),p=Math.min(d.prog[q.k]||0,q.n),ok=p>=q.n,cl=d.claimed[id];return `<div class="mis ${cl?'done':''}"><span class="ck">${cl?'✓':''}</span><div><b>${esc(q.txt)}</b><div class="small mute">+120 Essence · +1 énergie · +30 XP partenaire</div></div>${ok&&!cl?`<button class="gold claim" data-d="${id}">Réclamer</button>`:`<span class="pr">${p}/${q.n}</span>`}<div class="bar mbar"><i style="width:${p/q.n*100}%"></i></div></div>`}).join('')}</div>
   <h2 style="margin:32px 0 12px">Missions de rang</h2>
   <div class="tiers">${TIERS.map((T,t)=>{const lock=t>ti;return `<div class="panel tier ${lock?'locked':''}"><div class="emb">${emblem(t)}</div><div><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="font-size:20px">${T.n}</h3><span class="small mute">${lock?'🔒 Atteins ce palier pour débloquer':tierDone(t)?'✔ Promotion débloquée':`${MIS[t].filter(misDone).length}/3 · requis pour la promotion`}</span></div>
-    <div class="mlist">${MIS[t].map((m,i)=>{const [a,b]=misProg(m),ok=a>=b,cl=st.claimed[t+'-'+i];return `<div class="mis ${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><div>${lock&&m.t==='card'?'Trouve une carte secrète…':misText(m)}<div class="small mute">+${misReward(t)} Essence</div></div>${!lock&&ok&&!cl?`<button class="gold claim" data-m="${t}-${i}">Réclamer</button>`:`<span class="pr">${cl?'Réclamée':`${fmt(Math.min(a,b))}/${fmt(b)}`}</span>`}${!ok?`<div class="bar mbar"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`:''}</div>`}).join('')}</div></div></div>`}).join('')}</div>`;
+    <div class="mlist">${MIS[t].map((m,i)=>{const [a,b]=misProg(m),ok=a>=b,cl=st.claimed[t+'-'+i];return `<div class="mis ${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><div>${lock&&m.t==='card'?'Trouve une carte secrète…':misText(m)}<div class="small mute">+${misReward(t)} Essence</div></div>${!lock&&ok&&!cl?`<button class="gold claim" data-m="${t}-${i}">Réclamer</button>`:`<span class="pr">${cl?'Réclamée':`${fmt(Math.min(a,b))}/${fmt(b)}`}</span>`}${!ok?`<div class="bar mbar"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`:''}</div>`}).join('')}</div></div></div>`}).join('')}</div>${achHTML()}`;
   $('app').onclick=e=>{
     if(view!=='missions')return;
     const b=e.target.closest('[data-m]');if(b){st.claimed[b.dataset.m]=1;st.ess+=misReward(+b.dataset.m.split('-')[0]);save();sfx('level');const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top,'#f0d58c',18,90);toast('Récompense récupérée !');rerender()}
@@ -776,6 +917,19 @@ VIEWS.missions=()=>{
   };
 };
 
+
+/* ================= APPLI INSTALLABLE ================= */
+let DEFER=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;if(view==='jeux')rerender()});
+addEventListener('appinstalled',()=>{DEFER=null;toast('HexPocket est installé sur ton appareil !')});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installHTML(){
+  if(standalone())return `<h2 style="margin-top:8px">Appli</h2><p class="small mute">✔ Tu joues depuis l'appli HexPocket installée.</p>`;
+  return `<h2 style="margin-top:8px">Installer l'appli</h2><div class="instbox"><img src="icons/icon-192.png" alt="" width="56" height="56"><div><p class="small">Ajoute HexPocket à ton écran d'accueil : il s'ouvre en plein écran, comme une vraie appli.</p>${DEFER?'<button class="gold" id="inst">📲 Installer HexPocket</button>':isIOS()?'<p class="small mute">Sur iPhone : touche <b>Partager</b> <span aria-hidden="true">⎙</span> dans Safari, puis <b>Sur l\'écran d\'accueil</b>.</p>':'<p class="small mute">Dans le menu de ton navigateur (⋮), choisis <b>Installer l\'application</b> ou <b>Ajouter à l\'écran d\'accueil</b>.</p>'}</div></div>`;
+}
+async function doInstall(){if(!DEFER)return;DEFER.prompt();try{await DEFER.userChoice}catch(e){}DEFER=null;rerender()}
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ================= JEUX ================= */
 let G=null;const GMAX=5;
 function newRound(){
@@ -803,11 +957,13 @@ VIEWS.jeux=()=>{
       <div class="row"><button class="ghost" id="cp">Copier le code</button></div>
       <textarea id="imp" placeholder="Colle un code de sauvegarde ici…"></textarea>
       <div class="row"><button class="ghost" id="ld">Importer</button><button class="ghost" id="rs" style="color:var(--red)">Réinitialiser</button></div>
+      ${installHTML()}
       <h2 style="margin-top:8px">Statistiques</h2>
       <p class="small">${st.stats.open} boosters ouverts · ${fmt(cntTotal())} cartes différentes · ${st.stats.leg} Légendaires+ tirées · ${st.stats.wins} victoires · ${st.stats.guess} champions devinés · ${st.stats.craft} cartes fabriquées</p>
     </div>
   </section>`;
   $('sv').value=btoa(unescape(encodeURIComponent(JSON.stringify(st))));
+  if($('inst'))$('inst').onclick=doInstall;
   $('cp').onclick=()=>{navigator.clipboard.writeText($('sv').value).then(()=>toast('Code copié !'),()=>{$('sv').select();toast('Sélectionne et copie le texte')})};
   $('ld').onclick=()=>{try{const x=JSON.parse(decodeURIComponent(escape(atob($('imp').value.trim()))));if(!x.own)throw 0;st=load(x);save();toast('Sauvegarde importée !');rerender()}catch(e){toast('Code invalide')}};
   $('rs').onclick=()=>{if($('rs').dataset.ok){localStorage.removeItem(KEY);st=fresh();save();MATCH=null;toast('Partie réinitialisée');rerender()}else{$('rs').dataset.ok=1;$('rs').textContent='Sûr ? Re-clique pour tout effacer'}};
