@@ -24,6 +24,7 @@ const TAGFR={Fighter:'Combattant',Tank:'Tank',Mage:'Mage',Assassin:'Assassin',Ma
 const PHM={Assassin:[1.18,1.05,.88],Fighter:[1.1,1.05,.95],Mage:[.98,1.15,1.02],Marksman:[.84,1,1.25],Tank:[.95,1,1.12],Support:[1.02,1.02,1.05]};
 const PHN=['Phase de lane','Mid game','Late game','Fin de partie','Mort subite'];
 const PHT=['5:00','15:00','25:00','35:00','45:00'];
+const FEEDBACK_URL=''; // lien du Google Form à coller ici
 const MAXT=5,TREG=10*60e3,PITY=10,EREG=6*60e3;
 const FOES=['TeemoMain2009','Gank Pas Stp','FF à 15','Mid ou Feed','Wardless Wonder','Flash sur D','Jungle Diff','Baron Throw','Smite Volé','Le Roi du Lag','Ping Manquant','Support Payé','Tilted Tower','Pas de Ward','Âme Infernale','Nexus Fragile','Pentakill Rêvé','Ganker Fou','Roam Toujours','Farm Simulator'];
 
@@ -688,6 +689,18 @@ VIEWS.jeux=()=>{
   if($('gZoom'))$('gZoom').onclick=()=>{G.z++;rerender()};
   if($('gNext'))$('gNext').onclick=()=>{newRound();rerender()};
 };
+
+/* ================= AVIS ================= */
+function feedback(){
+  const sum=`HexPocket · ${rankLabel(st.rank.s)} · ${st.stats.open} boosters · ${cntTotal()} cartes · ${st.stats.wins}V/${st.stats.games-st.stats.wins}D · ${innerWidth<700?'mobile':'ordi'}`;
+  openModal(`<div style="display:grid;gap:14px;padding:6px"><h2>Ton avis compte !</h2>
+  <p>HexPocket est en test. Dis ce que t'as aimé, ce qui t'a saoulé, les bugs croisés et tes idées : tout aide à améliorer le jeu.</p>
+  ${FEEDBACK_URL?`<a class="gold btnlink big" style="justify-content:center;color:#1a1306" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Ouvrir le formulaire (1 min)</a>`:`<p class="pinned">Envoie ton avis directement à la personne qui t'a partagé le jeu.</p>`}
+  <p class="small mute">Ton profil, à coller dans ton message si tu veux :</p><textarea readonly id="fbs" style="min-height:56px">${esc(sum)}</textarea>
+  <div class="row"><button class="ghost" id="fbc">Copier mon profil</button></div></div>`);
+  $('fbc').onclick=()=>{navigator.clipboard.writeText(sum).then(()=>toast('Profil copié !'),()=>{$('fbs').select();toast('Sélectionne et copie le texte')})};
+}
+$('fb').onclick=feedback;
 
 /* ================= CLAVIER & TIMERS ================= */
 document.addEventListener('keydown',e=>{

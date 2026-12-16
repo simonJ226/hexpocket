@@ -385,3 +385,6 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 40px;color:var(--mute);f
   .card .gem{width:16px;height:16px;font-size:8px}
 }
 .card .gem{transform:translate(-50%,-40%) rotate(45deg)}
+
+.fbbtn{position:fixed;right:16px;bottom:16px;z-index:30;border-radius:99px;min-height:44px;padding:0 16px;font-size:14px;box-shadow:0 8px 24px #000a}
+@media(max-width:600px){.fbbtn{right:10px;bottom:10px;padding:0 12px;font-size:13px}}
