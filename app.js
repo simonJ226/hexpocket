@@ -567,7 +567,8 @@ VIEWS.arena=()=>{
       <div class="syn">${syn.map(x=>`<span class="${x.on?'':'off'}">${esc(x.t)}</span>`).join('')}</div>
       <button class="gold big" id="play" style="width:100%" ${!full||st.tk<1?'disabled':''}>${!full?'Complète ton équipe':st.tk<1?'Plus de tickets':'Trouver une partie classée'}</button>
     </div>
-  </section>`;
+  </section>
+  ${SB?`<section class="panel" style="margin-top:24px" id="board"><div class="row" style="justify-content:space-between"><h2>Classement</h2><div class="tabs2" id="btabs"><button aria-pressed="${BT==='rang'}" data-bt="rang">Arène</button><button aria-pressed="${BT==='cartes'}" data-bt="cartes">Collection</button></div></div><div id="blist" class="blist"><p class="mute small">Chargement…</p></div>${USER?'':`<p class="small mute" style="margin-top:10px">Crée un compte pour apparaître dans le classement.</p>`}</section>`:''}`;
   if(SB)board();
   $('auto').onclick=()=>{autoTeam();sfx('click');rerender()};
   $('app').querySelector('.team').onclick=e=>{const sl=e.target.closest('[data-slot]');if(sl)pickFor(+sl.dataset.slot)};
