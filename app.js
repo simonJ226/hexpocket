@@ -835,9 +835,11 @@ function account(){
     <div class="row"><button class="ghost" id="sNow">Synchroniser maintenant</button><button class="ghost" id="sOut">Se déconnecter</button></div></div>`);
     $('sNow').onclick=async()=>{await pushCloud();toast('Sauvegardé !')};
     if($('lnk'))$('lnk').onclick=async()=>{await pushCloud();const {error}=await SB.auth.linkIdentity({provider:'discord',options:{redirectTo:location.origin+location.pathname}});if(error)$('le').textContent=/already|linked/i.test(error.message)?"Ce compte Discord est déjà rattaché à un autre compte HexPocket.":'Erreur : '+error.message};
-    $('sOut').onclick=async()=>{await pushCloud();await SB.auth.signOut();closeModal();toast('Déconnecté. Ta partie reste sur ce navigateur.')};return}
-  let mode='up';
-  const draw=()=>{openModal(`<div class="acct"><h2>${mode==='up'?'Crée ton compte':mode==='in'?'Connexion':'Mot de passe oublié'}</h2>
+    $('sOut').onclick=async()=>{await pushCloud();await SB.auth.signOut();closeModal();st.guest=0;save();STARTED=true;showGate()};return}
+  renderAuth(null);
+}
+function renderAuth(root,mode='up'){
+  const draw=()=>{const html=`<div class="acct"><h2>${mode==='up'?'Crée ton compte':mode==='in'?'Connexion':'Mot de passe oublié'}</h2>
     ${CFG.discord&&mode!=='reset'?`<button class="discord" id="dsc" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9 0 13.5.3 18a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4-2 1 1.3 2a19.8 19.8 0 0 0 6-3c.4-5.2-.7-9.7-3.8-13.6ZM8.5 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Continuer avec Discord</button><div class="or"><span>ou</span></div>`:''}
     <div class="tabs2"><button aria-pressed="${mode==='up'}" data-mode="up">Créer un compte</button><button aria-pressed="${mode!=='up'}" data-mode="in">J'ai un compte</button></div>
     <p class="small mute">${mode==='up'?'Ta progression actuelle sera rattachée à ton compte et retrouvable sur tous tes appareils.':mode==='in'?'Retrouve ta progression sur cet appareil.':'Entre ton e-mail : tu recevras un lien pour choisir un nouveau mot de passe.'}</p>
@@ -846,8 +848,9 @@ function account(){
     <label>E-mail<input id="am" type="email" autocomplete="email" required placeholder="toi@exemple.fr"></label>
     ${mode!=='reset'?`<label>Mot de passe<input id="aw" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}" minlength="6" required placeholder="6 caractères minimum"></label>`:''}
     <div class="err" id="ae"></div><button class="gold big" type="submit">${mode==='up'?'Créer mon compte':mode==='in'?'Se connecter':'Envoyer le lien'}</button>
-    ${mode==='in'?'<button type="button" class="ghost" id="fg">Mot de passe oublié ?</button>':''}</form></div>`);
-    $('mbox').querySelector('.tabs2').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;draw()}};
+    ${mode==='in'?'<button type="button" class="ghost" id="fg">Mot de passe oublié ?</button>':''}</form></div>`;
+    if(root)root.innerHTML=html;else openModal(html);const R=root||$('mbox');
+    R.querySelector('.tabs2').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;draw()}};
     if($('fg'))$('fg').onclick=()=>{mode='reset';draw()};
     if($('dsc'))$('dsc').onclick=async()=>{const {error}=await SB.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}});if(error)$('ae').textContent='Erreur Discord : '+error.message};
     $('af').onsubmit=async e=>{e.preventDefault();const E=$('ae'),mail=$('am').value.trim().toLowerCase();E.textContent='…';
@@ -865,18 +868,68 @@ function account(){
         const r=await SB.auth.signInWithPassword({email:mail.includes('@')?mail:emailOf(mail),password:w});
         if(r.error){E.textContent=/Invalid login/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':'Erreur : '+r.error.message;return}
       }
-      closeModal();sfx('level')};
+      if(!root)closeModal();sfx('level')};
   };draw();
 }
 function newPassword(){
   openModal(`<div class="acct"><h2>Nouveau mot de passe</h2><form id="np" class="acct"><label>Nouveau mot de passe<input id="nw" type="password" autocomplete="new-password" minlength="6" required></label><div class="err" id="ne"></div><button class="gold big" type="submit">Enregistrer</button></form></div>`);
   $('np').onsubmit=async e=>{e.preventDefault();const {error}=await SB.auth.updateUser({password:$('nw').value});if(error){$('ne').textContent='Erreur : '+error.message;return}closeModal();toast('Mot de passe changé !')};
 }
-if(SB){SB.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,600);const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)setTimeout(pullCloud,0);if(!u)setSync('off')})}
+if(SB){SB.auth.onAuthStateChange((ev,session)=>{AUTH_READY=true;if(session&&session.user&&$('gate')&&!$('gate').hidden)setTimeout(hideGate,50);if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,600);const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)setTimeout(pullCloud,0);if(!u)setSync('off')})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&USER&&SYNC==='busy')pushCloud()});
 {const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1)),ed=q.get('error_description');if(ed){const m=decodeURIComponent(ed.replace(/\+/g,' '));setTimeout(()=>toast(/already|linked|exists/i.test(m)?"Ce compte Discord est déjà rattaché à un autre compte HexPocket.":'Connexion : '+m),1200);history.replaceState(null,'',location.pathname+'#boosters')}}
 if(SB)SB.auth.onAuthStateChange(ev=>{if(ev==='USER_UPDATED'&&USER)toast('Compte mis à jour !')});
 $('hAcct').onclick=account;
+
+
+/* ================= PAGE D'ACCUEIL / CONNEXION ================= */
+let AUTH_READY=!SB;
+function showGate(){
+  const g=$('gate');document.body.classList.add('gated');g.hidden=false;
+  const pool=shuffle(CARDS.filter(c=>c.t>=5&&!c.fb)).slice(0,7);
+  const show=shuffle(CARDS.filter(c=>c.t>=6&&!c.fb)).slice(0,3);
+  const total=fmt(CARDS.length);
+  g.innerHTML=`<div class="gslides">${pool.map((c,i)=>`<div class="gs ${i===0?'on':''}" style="background-image:url('${splash(c)}')" data-n="${esc(c.name)}"></div>`).join('')}</div>
+  <div class="gveil"></div>
+  <div class="gwrap">
+    <section class="ghero">
+      <div class="glogo">Hex<b>Pocket</b></div>
+      <h1>Collectionne <em>tout</em> Runeterra.</h1>
+      <p class="glead">Ouvre des boosters, révèle les skins les plus rares de League of Legends et grimpe d'Iron à Challenger dans l'Arène.</p>
+      <div class="gfan nozoom">${show.map((c,i)=>`<div class="gf gf${i}">${cardHTML(c,{eager:1,live:1})}</div>`).join('')}</div>
+      <ul class="gfeat">
+        <li><b>${total}</b><span>cartes à collectionner</span></li>
+        <li><b>13</b><span>régions de Runeterra</span></li>
+        <li><b>9</b><span>raretés, de Classique à Transcendant</span></li>
+        <li><b>31</b><span>rangs dans l'Arène</span></li>
+      </ul>
+    </section>
+    <section class="gpanel"><div class="gpin">
+      <span class="fstage">Saison 1 · Accès anticipé</span>
+      <h2>Rejoins la Faille</h2>
+      <p class="small mute">Ton compte garde ta collection, ton rang et tes partenaires sur tous tes appareils.</p>
+      <div id="gauth"></div>
+      <button class="glink" id="gguest">Essayer sans compte <span>(progression sur cet appareil uniquement)</span></button>
+    </div></section>
+  </div>
+  <p class="gcap" id="gcap"></p>
+  <p class="glegal">Projet de fan gratuit, non affilié à Riot Games. Créé selon la politique « Legal Jibber Jabber » de Riot Games.</p>`;
+  renderAuth($('gauth'),st.seen?'in':'up');
+  let k=0;const sl=[...g.querySelectorAll('.gs')];const cap=()=>{const el=$('gcap');if(el&&sl[k])el.textContent=sl[k].dataset.n};cap();
+  clearInterval(showGate.t);showGate.t=setInterval(()=>{if(g.hidden){clearInterval(showGate.t);return}sl[k].classList.remove('on');k=(k+1)%sl.length;sl[k].classList.add('on');cap()},5000);
+  g.querySelectorAll('.gf .card').forEach(tilt);
+  $('gguest').onclick=()=>{st.guest=1;save();hideGate()};
+}
+function hideGate(){
+  const g=$('gate');if(g.hidden)return;g.classList.add('out');sfx('r3');
+  setTimeout(()=>{g.hidden=true;g.classList.remove('out');g.innerHTML='';document.body.classList.remove('gated');clearInterval(showGate.t);afterGate()},700);
+}
+let STARTED=false;
+function afterGate(){if(STARTED)return;STARTED=true;dailyGift();checkUnlocks();if(!st.seen)welcome();else setTimeout(flushUnlocks,500)}
+function startApp(){
+  let tries=0;const go2=()=>{if(SB&&!AUTH_READY&&tries++<30){setTimeout(go2,100);return}
+    if(SB&&!USER&&!st.guest)showGate();else afterGate()};go2();
+}
 
 /* ================= AVIS ================= */
 function feedback(){
@@ -906,7 +959,7 @@ function welcome(){
   openModal(`<div style="display:grid;gap:14px;padding:6px"><h1>Bienvenue sur <em>HexPocket</em></h1>
   <p>Collectionne les <b>${fmt(CARDS.length)} cartes</b> : chaque skin de chaque champion de League of Legends, rangé par région de Runeterra.</p>
   <ul style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Boosters</b> : 6 cartes, et une Légendaire garantie au moins tous les 10 boosters. La rareté suit le vrai tier du skin dans LoL, de Classique à Transcendant.</li><li><b>Arène</b> : bannis, choisis tes tactiques, déclenche tes Ultimes et grimpe d'Iron IV à Challenger.</li><li><b>Partenaires</b> : ouvre 3 boosters pour faire éclore ton premier compagnon.</li><li><b>Missions</b> : chaque palier a les siennes, à terminer pour être promu.</li></ul>
-  <p class="mute small">Cadeau de bienvenue : 300 Essence et 3 énergies bonus. Le son se coupe avec 🔊 en haut.</p><div class="row"><button class="gold big" id="wOk" style="flex:1">C'est parti</button>${SB?'<button class="ghost" id="wAcc">Créer un compte</button>':''}</div></div>`);
+  <p class="mute small">Cadeau de bienvenue : 300 Essence et 3 énergies bonus. Le son se coupe avec 🔊 en haut.</p><div class="row"><button class="gold big" id="wOk" style="flex:1">C'est parti</button>${SB&&!USER?'<button class="ghost" id="wAcc">Créer un compte</button>':''}</div></div>`);
   $('wOk').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();setTimeout(flushUnlocks,300)};
   if($('wAcc'))$('wAcc').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();account()};
 }
@@ -931,8 +984,8 @@ fetch('data.json').then(r=>r.json()).then(d=>{
   BYREG=REG.map((_,i)=>CARDS.filter(c=>CH[c.ch].r===i));
   CARDS.forEach(c=>c.lines.forEach(l=>(BYLINE[l]=BYLINE[l]||[]).push(c)));
   for(const k in st.partner.un)pqInit(k);
-  dailyState();dailyGift();
+  dailyState();
   go(location.hash.slice(1)||'boosters');
-  checkUnlocks();if(!st.seen)welcome();else setTimeout(flushUnlocks,500);
+  startApp();
 }).catch(err=>{$('app').innerHTML='<p class="loading">Impossible de charger les données du jeu. Recharge la page.</p>';console.error(err)});
 }
