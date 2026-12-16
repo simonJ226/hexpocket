@@ -822,10 +822,19 @@ async function pullCloud(){
 }
 function account(){
   if(!SB){openModal(`<div class="acct"><h2>Comptes joueurs</h2><p>Les comptes arrivent très bientôt. En attendant, ta progression est sauvegardée dans ce navigateur : utilise l'export (onglet Jeux) pour la garder.</p></div>`);return}
-  if(USER){openModal(`<div class="acct"><h2>${esc(pseudoOf(USER))}</h2><p>Ta progression est sauvegardée en ligne automatiquement. Connecte-toi avec ton e-mail sur un autre appareil pour la retrouver.</p>
+  if(USER){
+    const ids=(USER.identities||[]).map(i=>i.provider),hasD=ids.includes('discord'),hasE=ids.includes('email');
+    const dname=hasD&&((USER.identities.find(i=>i.provider==='discord').identity_data||{}).full_name||(USER.identities.find(i=>i.provider==='discord').identity_data||{}).name);
+    openModal(`<div class="acct"><h2>${esc(pseudoOf(USER))}</h2><p>Ta progression est sauvegardée en ligne automatiquement, sur tous tes appareils.</p>
     <p class="small mute">Statut : <span class="sync ${SYNC==='ok'?'ok':SYNC==='busy'?'busy':'err'}"></span> ${SYNC==='ok'?'synchronisé':SYNC==='busy'?'synchronisation…':'erreur de synchronisation'}</p>
+    <div class="links"><span class="fstage">Moyens de connexion</span>
+      <div class="lrow"><span>✉ E-mail</span><b>${hasE?esc(USER.email||''):'—'}</b></div>
+      <div class="lrow"><span class="dlogo">Discord</span>${hasD?`<b>✔ Lié${dname?' · '+esc(dname):''}</b>`:CFG.discord?`<button class="discord small" id="lnk">Lier mon compte Discord</button>`:'<b>—</b>'}</div>
+      ${!hasD&&CFG.discord?'<p class="small mute">Une fois lié, tu pourras te connecter en un clic avec Discord, sur ce même compte.</p>':''}
+    </div><div class="err" id="le"></div>
     <div class="row"><button class="ghost" id="sNow">Synchroniser maintenant</button><button class="ghost" id="sOut">Se déconnecter</button></div></div>`);
     $('sNow').onclick=async()=>{await pushCloud();toast('Sauvegardé !')};
+    if($('lnk'))$('lnk').onclick=async()=>{await pushCloud();const {error}=await SB.auth.linkIdentity({provider:'discord',options:{redirectTo:location.origin+location.pathname}});if(error)$('le').textContent=/already|linked/i.test(error.message)?"Ce compte Discord est déjà rattaché à un autre compte HexPocket.":'Erreur : '+error.message};
     $('sOut').onclick=async()=>{await pushCloud();await SB.auth.signOut();closeModal();toast('Déconnecté. Ta partie reste sur ce navigateur.')};return}
   let mode='up';
   const draw=()=>{openModal(`<div class="acct"><h2>${mode==='up'?'Crée ton compte':mode==='in'?'Connexion':'Mot de passe oublié'}</h2>
@@ -865,6 +874,8 @@ function newPassword(){
 }
 if(SB){SB.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,600);const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)setTimeout(pullCloud,0);if(!u)setSync('off')})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&USER&&SYNC==='busy')pushCloud()});
+{const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1)),ed=q.get('error_description');if(ed){const m=decodeURIComponent(ed.replace(/\+/g,' '));setTimeout(()=>toast(/already|linked|exists/i.test(m)?"Ce compte Discord est déjà rattaché à un autre compte HexPocket.":'Connexion : '+m),1200);history.replaceState(null,'',location.pathname+'#boosters')}}
+if(SB)SB.auth.onAuthStateChange(ev=>{if(ev==='USER_UPDATED'&&USER)toast('Compte mis à jour !')});
 $('hAcct').onclick=account;
 
 /* ================= AVIS ================= */
@@ -873,6 +884,7 @@ function feedback(){
   openModal(`<div style="display:grid;gap:14px;padding:6px"><h2>Ton avis compte !</h2>
   <p>HexPocket est en test. Dis ce que t'as aimé, ce qui t'a saoulé, les bugs croisés et tes idées : tout aide à améliorer le jeu.</p>
   ${FEEDBACK_URL?`<a class="gold btnlink big" style="justify-content:center;color:#1a1306" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Ouvrir le formulaire (1 min)</a>`:`<p class="pinned">Envoie ton avis directement à la personne qui t'a partagé le jeu.</p>`}
+  ${CFG.discordInvite?`<a class="discord btnlink" style="justify-content:center;color:#fff" href="${esc(CFG.discordInvite)}" target="_blank" rel="noopener">Rejoindre le Discord HexPocket</a>`:''}
   <p class="small mute">Ton profil, à coller dans ton message si tu veux :</p><textarea readonly id="fbs" style="min-height:56px">${esc(sum)}</textarea>
   <div class="row"><button class="ghost" id="fbc">Copier mon profil</button></div></div>`);
   $('fbc').onclick=()=>{navigator.clipboard.writeText(sum).then(()=>toast('Profil copié !'),()=>{$('fbs').select();toast('Sélectionne et copie le texte')})};

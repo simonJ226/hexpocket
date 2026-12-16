@@ -646,3 +646,9 @@ footer{border-top-color:var(--gline)}
 .sday.now{border-color:var(--gold);box-shadow:0 0 18px #c8aa6e55,inset 0 0 12px #c8aa6e33;animation:pulse 1.4s infinite}
 .sday.big{background:linear-gradient(#3a0a5a,#010a13);border-color:#d04bff}
 @media(max-width:560px){.streak{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.links{display:grid;gap:8px;padding:12px;border:1px solid var(--gline);background:#010a13}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid #ffffff0d}
+.lrow span{color:var(--mute);font-weight:700}
+.dlogo{color:#8b93ff!important}
+.discord.small{min-height:38px;font-size:13px;padding:0 12px}
