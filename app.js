@@ -1,6 +1,7 @@
 {
 'use strict';
 /* ================= CONSTANTES ================= */
+const VER=((document.currentScript&&document.currentScript.src.match(/v=(\d+)/))||[])[1]||String(Date.now());
 const DD='https://ddragon.leagueoflegends.com/cdn/';
 const CD='https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/';
 const RAR=[
@@ -411,7 +412,7 @@ function tap(){
   setTimeout(()=>{REV.busy=false;REV.i++;revealOne()},reduced()?0:230);
 }
 let DESC=null;
-const loadDesc=()=>DESC?Promise.resolve(DESC):fetch('desc.json').then(r=>r.json()).then(d=>DESC=d).catch(()=>DESC={});
+const loadDesc=()=>DESC?Promise.resolve(DESC):fetch('desc.json?v='+VER).then(r=>r.json()).then(d=>DESC=d).catch(()=>DESC={});
 const WEAK={Assassin:['Tank','Mage'],Mage:['Assassin','Marksman'],Marksman:['Assassin','Fighter'],Fighter:['Marksman','Assassin'],Tank:['Mage','Fighter'],Support:['Fighter','Mage']};
 function ficheHTML(c){
   const ch=champ(c),R=RAR[c.t],p=power(c),cl=cls(c),lines=c.lines.map(l=>LINES[l]).filter(Boolean);
@@ -999,7 +1000,7 @@ function dailyGift(){
     $('sOk').onclick=()=>{closeModal();const b=$('hEss').getBoundingClientRect();burst(b.left,b.top+10,'#3fd0e8',24,80);hud();rerender()}},900);
 }
 document.documentElement.style.setProperty('--hexbg',ART.BACK);document.documentElement.style.setProperty('--cardback',ART.CARDBACK);
-fetch('data.json').then(r=>r.json()).then(d=>{
+fetch('data.json?v='+VER,{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   V=d.v;REG=d.regions;LINES=d.lines;
   CH=d.champs.map(c=>({dd:c[0],name:c[1],title:c[2],tags:c[3],r:c[4],passive:c[5],spells:c[6],blurb:c[7]}));
   CARDS=d.cards.map(x=>({id:x[0],ch:x[1],num:x[2],name:x[3],t:x[4],lines:x[5],fb:x[6]||0}));
