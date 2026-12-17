@@ -50,7 +50,7 @@ const STARC=[0,3,9],STARE=[0,2000,8000],CAP=[10,20,30];
 const EGG={r:{n:'Œuf de Runeterra',cost:1200,w:[60,30,10],c:'#5fd0ff'},g:{n:'Œuf doré',cost:4000,w:[0,65,35],c:'#f0d58c'}};
 const STARTERS=['Teemo','Tristana','Malphite'];
 const chNeed=l=>60+3*l*l;
-const chState=()=>{st.ch=st.ch||{own:{},act:null,eggs:0,egp:0,tr:{d:'',n:0},q:{i:0,base:0}};return st.ch};
+const chState=()=>{st.ch=st.ch||{own:{},act:null,eggs:0,egp:0,tr:{d:'',n:0},q:{i:0,base:0}};if(!st.ch.migrated&&st.partner&&st.partner.un&&Object.keys(st.partner.un).length)chMigrate(st.ch);return st.ch};
 const chOwn=k=>chState().own[k];
 const starOf=k=>(chOwn(k)||{}).st||1;
 function chLevel(k){const o=chOwn(k);if(!o)return {l:0,xp:0,need:0,cap:0};let xp=o.xp,l=1;const cap=CAP[starOf(k)-1];while(l<cap&&xp>=chNeed(l)){xp-=chNeed(l);l++}return {l,xp,need:l<cap?chNeed(l):0,cap}}
@@ -73,19 +73,17 @@ const treatCost=()=>{const s=chState(),d=today();const n=s.tr.d===d?s.tr.n:0;ret
 function addXP(n,k){k=k||chA();if(!k)return;const o=chOwn(k);if(!o)return;const before=chLevel(k).l,sb=CHK[k].s.map((_,i)=>skinOk(k,i));o.xp+=Math.round(n*(1+(k===chA()?chB('xp'):0)/100));const after=chLevel(k).l;
   if(after>before){const ni=CHK[k].s.findIndex((_,i)=>!sb[i]&&skinOk(k,i));toast(`${CHK[k].n} passe niveau ${after} !${ni>0?` Skin « ${CHK[k].s[ni][0]} » débloqué.`:''}`);sfx('level')}}
 function chGive(k){const s=chState();let o=s.own[k],isNew=!o;if(!o)o=s.own[k]={n:0,xp:0,st:1,sk:0};o.n++;if(!s.act)s.act=k;return {k,isNew,n:o.n}}
-function chInit(){
-  const s=chState();
-  if(st.partner&&st.partner.un&&Object.keys(st.partner.un).length&&!s.migrated){
-    const map={hexi:'Teemo',braise:'Tristana',givre:'Ekko'};
-    for(const old in st.partner.un){const k=map[old];if(!k)continue;chGive(k);s.own[k].xp=Math.round((st.partner.xp[old]||0)*.6)}
-    s.act=map[st.partner.active]||Object.keys(s.own)[0];s.eggs+=1;s.migrated=1;st.partner.un={};
-    setTimeout(()=>toast('Tes partenaires sont devenus des chibis ! Un œuf gratuit t\'attend dans l\'onglet Partenaire.'),2500);
-  }
-  if(!s.q)s.q={i:0,base:st.stats[CQ[0].k]||0};
+function chMigrate(s){
+  const map={hexi:'Teemo',braise:'Tristana',givre:'Ekko'},give=k=>{if(!s.own[k])s.own[k]={n:0,xp:0,st:1,sk:0};s.own[k].n++};
+  for(const old in st.partner.un){const k=map[old];if(!k)continue;give(k);s.own[k].xp=Math.max(s.own[k].xp,Math.round((st.partner.xp[old]||0)*.6))}
+  s.act=s.act&&s.own[s.act]?s.act:(map[st.partner.active]||Object.keys(s.own)[0]||null);s.eggs=(s.eggs||0)+1;s.migrated=1;st.partner.un={};
+  const i=PEND.indexOf('starter');if(i>=0)PEND.splice(i,1);
+  setTimeout(()=>{toast('Tes partenaires sont devenus des chibis ! Un œuf gratuit t\'attend dans l\'onglet Partenaire.');if(typeof rerender==='function')rerender()},2500);
 }
-function checkUnlocks(){const s=chState();if(!s.act&&!Object.keys(s.own).length&&st.stats.open>=3&&!PEND.includes('starter'))PEND.push('starter')}
+function chInit(){const s=chState();if(!s.q)s.q={i:0,base:st.stats[CQ[0].k]||0}}
+function checkUnlocks(){const s=chState();if(PEND.includes('starter')&&Object.keys(s.own).length)PEND.splice(PEND.indexOf('starter'),1);if(!s.act&&!Object.keys(s.own).length&&st.stats.open>=3&&!PEND.includes('starter'))PEND.push('starter')}
 const PEND=[];
-function flushUnlocks(){if(!PEND.length||REV.opening||$('modal').classList.contains('on')||($('reveal')&&$('reveal').classList.contains('on'))||(MATCH&&MATCH.stage!=='end'))return;const p=PEND.shift();if(p==='starter')starterPick()}
+function flushUnlocks(){if(!PEND.length||REV.opening||$('modal').classList.contains('on')||($('reveal')&&$('reveal').classList.contains('on'))||(MATCH&&MATCH.stage!=='end'))return;const p=PEND.shift();if(p==='starter'&&!Object.keys(chState().own).length)starterPick()}
 // quêtes de compagnon : une chaîne, débloquée par le niveau du compagnon actif
 const CQ=[{lv:1,txt:'Ouvre 5 boosters',k:'open',n:5},{lv:2,txt:'Obtiens 15 nouvelles cartes',k:'news',n:15},{lv:3,txt:'Gagne 3 matchs classés',k:'wins',n:3,egg:1},{lv:4,txt:"Fabrique 1 carte à l'Atelier",k:'craft',n:1},{lv:5,txt:'Obtiens 2 cartes Légendaires ou mieux',k:'leg',n:2},{lv:6,txt:'Devine 5 champions',k:'guess',n:5,egg:1},{lv:8,txt:'Ouvre 40 boosters',k:'open',n:40},{lv:9,txt:'Remporte 5 Dragons',k:'drake',n:5},{lv:10,txt:'Obtiens une carte Mythique ou mieux',k:'myth',n:1,egg:1},{lv:12,txt:'Obtiens 100 nouvelles cartes',k:'news',n:100},{lv:14,txt:'Gagne 25 matchs classés',k:'wins',n:25},{lv:16,txt:'Utilise 10 Ultimes en Arène',k:'ult',n:10,egg:1},{lv:18,txt:'Ouvre 200 boosters',k:'open',n:200},{lv:20,txt:'Obtiens 4 cartes Mythiques ou mieux',k:'myth',n:4,egg:1},{lv:24,txt:'Gagne 80 matchs classés',k:'wins',n:80},{lv:28,txt:'Obtiens 300 nouvelles cartes',k:'news',n:300,egg:1}];
 function cqCur(){const s=chState(),q=CQ[s.q.i];if(!q)return {done:true};const k=chA(),locked=!k||chLevel(k).l<q.lv,p=Math.max(0,(st.stats[q.k]||0)-s.q.base);return {q,locked,p:Math.min(p,q.n),ok:!locked&&p>=q.n,i:s.q.i}}
