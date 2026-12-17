@@ -34,35 +34,89 @@ const FEEDBACK_URL=''; // lien du Google Form à coller ici
 const MAXT=5,TREG=10*60e3,PITY=10,EREG=6*60e3;
 const FOES=['TeemoMain2009','Gank Pas Stp','FF à 15','Mid ou Feed','Wardless Wonder','Flash sur D','Jungle Diff','Baron Throw','Smite Volé','Le Roi du Lag','Ping Manquant','Support Payé','Tilted Tower','Pas de Ward','Âme Infernale','Nexus Fragile','Pentakill Rêvé','Ganker Fou','Roam Toujours','Farm Simulator'];
 
-/* ================= PARTENAIRES ================= */
-const PART={
- hexi:{bonus:'Essence',desc:l=>`+${l*2} % d'Essence bleue sur chaque carte`,unlock:'Ouvre 3 boosters',ok:()=>st.stats.open>=3},
- braise:{bonus:'Chance',desc:l=>`+${(l*.6).toFixed(1)} % de chance d'améliorer la rareté de la carte garantie`,unlock:'Atteins Bronze IV en Arène',ok:()=>st.rank.peak>=4},
- givre:{bonus:'Arène',desc:l=>`+${l} % de puissance d'équipe en Arène et tickets ${l*2} % plus rapides`,unlock:'Atteins Or IV en Arène',ok:()=>st.rank.peak>=12}
+/* ================= COMPAGNONS : chibis de TFT ================= */
+const CHB=window.CHIBI||[],CHK={};CHB.forEach(c=>CHK[c.k]=c);
+const CDN='https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/loadouts/companions/tooltip_chibi';
+const chImg=(k,s=0)=>{const c=CHK[k];return c?`${CDN}${(c.s[s]||c.s[0])[1]}.png`:''};
+const CRAR=[{k:'Rare',c:'#4f86ff'},{k:'Épique',c:'#c86bff'},{k:'Légendaire',c:'#ff9a2a'}];
+const CBT={
+ ess:{n:'Essence',ic:'💎',base:3,d:v=>`+${v} % d'Essence bleue sur chaque carte`,t:['Les doublons rapportent +50 % d\'Essence','+10 % d\'Essence supplémentaires sur tout']},
+ luck:{n:'Chance',ic:'🍀',base:.5,d:v=>`${v} % de chance d'améliorer la rareté de la 6ᵉ carte`,t:['Légendaire garantie tous les 9 boosters (au lieu de 10)','La chance s\'applique aussi à la 5ᵉ carte']},
+ arena:{n:'Arène',ic:'⚔',base:2,d:v=>`+${v} % de puissance d'équipe en Arène`,t:['+1 ticket d\'Arène maximum','Tes Ultimes frappent 30 % plus fort']},
+ en:{n:'Énergie',ic:'⚡',base:3,d:v=>`Énergie rechargée ${v} % plus vite`,t:['+2 énergie maximum','+3 énergie maximum (en plus)']},
+ xp:{n:'Sagesse',ic:'📜',base:5,d:v=>`+${v} % d'XP pour tes compagnons`,t:['Friandises 25 % moins chères','Fabrication à l\'Atelier 20 % moins chère']}
 };
-// quêtes de partenaire : débloquées une à une, selon le niveau du partenaire
-const PQ={
- hexi:[{lv:1,txt:'Ouvre 5 boosters',k:'open',n:5},{lv:2,txt:'Obtiens 15 nouvelles cartes',k:'news',n:15},{lv:4,txt:"Fabrique 1 carte à l'Atelier",k:'craft',n:1},{lv:6,txt:'Ouvre 30 boosters',k:'open',n:30},{lv:9,txt:'Obtiens 3 cartes Légendaires ou mieux',k:'leg',n:3},{lv:12,txt:'Obtiens 100 nouvelles cartes',k:'news',n:100},{lv:16,txt:'Obtiens une carte Mythique ou mieux',k:'myth',n:1},{lv:20,txt:'Ouvre 150 boosters',k:'open',n:150}],
- braise:[{lv:1,txt:'Obtiens 1 carte Légendaire ou mieux',k:'leg',n:1},{lv:3,txt:'Ouvre 10 boosters',k:'open',n:10},{lv:5,txt:'Devine 3 champions',k:'guess',n:3},{lv:8,txt:'Obtiens 2 cartes Mythiques ou mieux',k:'myth',n:2},{lv:12,txt:'Obtiens 50 nouvelles cartes',k:'news',n:50},{lv:16,txt:'Obtiens 5 cartes Légendaires ou mieux',k:'leg',n:5},{lv:20,txt:'Obtiens 4 cartes Mythiques ou mieux',k:'myth',n:4}],
- givre:[{lv:1,txt:'Gagne 3 matchs classés',k:'wins',n:3},{lv:3,txt:'Utilise 2 Ultimes en Arène',k:'ult',n:2},{lv:5,txt:'Remporte 3 Dragons',k:'drake',n:3},{lv:8,txt:'Joue 15 matchs classés',k:'games',n:15},{lv:12,txt:'Gagne 20 matchs classés',k:'wins',n:20},{lv:16,txt:'Utilise 10 Ultimes',k:'ult',n:10},{lv:20,txt:'Gagne 50 matchs classés',k:'wins',n:50}]
-};
-const PLMAX=20;
-const xpNeed=l=>40+l*30;
-function plevel(xp){let l=1;while(l<PLMAX&&xp>=xpNeed(l)){xp-=xpNeed(l);l++}return {l,xp,need:l<PLMAX?xpNeed(l):0}}
-const act=()=>st.partner.active;
-const lvOf=k=>plevel(st.partner.xp[k]||0).l;
-const alv=()=>act()?lvOf(act()):0;
-const bonusOf=k=>act()===k?alv():0;
-const maxE=()=>10+Math.floor(alv()/5);
-const tReg=()=>TREG*(1-bonusOf('givre')*.02);
-function addXP(n){const a=act();if(!a)return;const before=lvOf(a);st.partner.xp[a]=(st.partner.xp[a]||0)+n;const after=lvOf(a);if(after>before){const sk=ART.SKINS.find(s=>s.lv===after),q=PQ[a].find(q=>q.lv===after);toast(`${ART.SP[a].name} passe niveau ${after} !${sk?` Skin « ${sk.n} » débloqué.`:''}${q?' Nouvelle quête !':''}`);sfx('level')}}
-function checkUnlocks(){for(const k in PART){if(!st.partner.un[k]&&PART[k].ok()){st.partner.un[k]=1;pqInit(k);if(!st.partner.active)st.partner.active=k;PEND.push(k)}}}
+const STARC=[0,3,9],STARE=[0,2000,8000],CAP=[10,20,30];
+const EGG={r:{n:'Œuf de Runeterra',cost:1200,w:[60,30,10],c:'#5fd0ff'},g:{n:'Œuf doré',cost:4000,w:[0,65,35],c:'#f0d58c'}};
+const STARTERS=['Teemo','Tristana','Malphite'];
+const chNeed=l=>60+3*l*l;
+const chState=()=>{st.ch=st.ch||{own:{},act:null,eggs:0,egp:0,tr:{d:'',n:0},q:{i:0,base:0}};return st.ch};
+const chOwn=k=>chState().own[k];
+const starOf=k=>(chOwn(k)||{}).st||1;
+function chLevel(k){const o=chOwn(k);if(!o)return {l:0,xp:0,need:0,cap:0};let xp=o.xp,l=1;const cap=CAP[starOf(k)-1];while(l<cap&&xp>=chNeed(l)){xp-=chNeed(l);l++}return {l,xp,need:l<cap?chNeed(l):0,cap}}
+const skinOk=(k,i)=>{if(!i)return true;const s=starOf(k),l=chLevel(k).l;return i===1?s>=2:i===2?l>=15:i===3?s>=3:l>=25};
+const skinReq=i=>i===1?'★2':i===2?'Niv. 15':i===3?'★3':'Niv. 25';
+const skinsOk=k=>CHK[k].s.filter((_,i)=>skinOk(k,i)).length;
+function bval(k){const c=CHK[k],b=CBT[c.b],L=chLevel(k).l,v=b.base*(1+(L-1)*.06)*[1,1.5,2.2][starOf(k)-1]*(1+.03*(skinsOk(k)-1));return Math.round(v*10)/10}
+const chA=()=>{const s=chState();return s.act&&s.own[s.act]?s.act:null};
+const chB=t=>{const k=chA();return k&&CHK[k].b===t?bval(k):0};
+const perk=(t,s)=>{const k=chA();return !!k&&CHK[k].b===t&&starOf(k)>=s+1};
+const totStars=()=>Object.values(chState().own).reduce((a,o)=>a+(o.st||1),0);
+const maxE=()=>10+Math.floor(totStars()/3)+(perk('en',1)?2:0)+(perk('en',2)?3:0);
+const eReg=()=>EREG*(1-Math.min(.35,chB('en')/100));
+const tReg=()=>TREG;
+const maxT=()=>MAXT+(perk('arena',1)?1:0);
+const pityN=()=>perk('luck',1)?9:PITY;
+const essFor=(c,isNew)=>Math.round(RAR[c.t].ess*(1+chB('ess')/100+(perk('ess',2)?.1:0))*(!isNew&&perk('ess',1)?1.5:1));
+const craftCost=c=>Math.round(RAR[c.t].craft*(perk('xp',2)?.8:1));
+const treatCost=()=>{const s=chState(),d=today();const n=s.tr.d===d?s.tr.n:0;return Math.round((300+n*150)*(perk('xp',1)?.75:1))};
+function addXP(n,k){k=k||chA();if(!k)return;const o=chOwn(k);if(!o)return;const before=chLevel(k).l,sb=CHK[k].s.map((_,i)=>skinOk(k,i));o.xp+=Math.round(n*(1+(k===chA()?chB('xp'):0)/100));const after=chLevel(k).l;
+  if(after>before){const ni=CHK[k].s.findIndex((_,i)=>!sb[i]&&skinOk(k,i));toast(`${CHK[k].n} passe niveau ${after} !${ni>0?` Skin « ${CHK[k].s[ni][0]} » débloqué.`:''}`);sfx('level')}}
+function chGive(k){const s=chState();let o=s.own[k],isNew=!o;if(!o)o=s.own[k]={n:0,xp:0,st:1,sk:0};o.n++;if(!s.act)s.act=k;return {k,isNew,n:o.n}}
+function chInit(){
+  const s=chState();
+  if(st.partner&&st.partner.un&&Object.keys(st.partner.un).length&&!s.migrated){
+    const map={hexi:'Teemo',braise:'Tristana',givre:'Ekko'};
+    for(const old in st.partner.un){const k=map[old];if(!k)continue;chGive(k);s.own[k].xp=Math.round((st.partner.xp[old]||0)*.6)}
+    s.act=map[st.partner.active]||Object.keys(s.own)[0];s.eggs+=1;s.migrated=1;st.partner.un={};
+    setTimeout(()=>toast('Tes partenaires sont devenus des chibis ! Un œuf gratuit t\'attend dans l\'onglet Partenaire.'),2500);
+  }
+  if(!s.q)s.q={i:0,base:st.stats[CQ[0].k]||0};
+}
+function checkUnlocks(){const s=chState();if(!s.act&&!Object.keys(s.own).length&&st.stats.open>=3&&!PEND.includes('starter'))PEND.push('starter')}
 const PEND=[];
-function flushUnlocks(){if(!PEND.length||REV.opening||$('modal').classList.contains('on')||($('reveal')&&$('reveal').classList.contains('on'))||(MATCH&&MATCH.stage!=='end'))return;partnerUnlocked(PEND.shift())}
-function pqInit(k){if(!st.partner.q[k])st.partner.q[k]={i:0,base:st.stats[PQ[k][0].k]||0}}
-function pqCur(k){const s=st.partner.q[k];if(!s)return null;const q=PQ[k][s.i];if(!q)return {done:true};const locked=lvOf(k)<q.lv;const p=Math.max(0,(st.stats[q.k]||0)-s.base);return {q,locked,p:Math.min(p,q.n),ok:!locked&&p>=q.n,i:s.i}}
-function pqClaim(k){const c=pqCur(k);if(!c||!c.ok)return;const s=st.partner.q[k];s.i++;const nq=PQ[k][s.i];s.base=nq?(st.stats[nq.k]||0):0;st.ess+=150;st.bonus+=1;const a=st.partner.active;st.partner.active=k;addXP(100);st.partner.active=a;save()}
-const pqReady=()=>Object.keys(PQ).some(k=>st.partner.un[k]&&(pqCur(k)||{}).ok);
+function flushUnlocks(){if(!PEND.length||REV.opening||$('modal').classList.contains('on')||($('reveal')&&$('reveal').classList.contains('on'))||(MATCH&&MATCH.stage!=='end'))return;const p=PEND.shift();if(p==='starter')starterPick()}
+// quêtes de compagnon : une chaîne, débloquée par le niveau du compagnon actif
+const CQ=[{lv:1,txt:'Ouvre 5 boosters',k:'open',n:5},{lv:2,txt:'Obtiens 15 nouvelles cartes',k:'news',n:15},{lv:3,txt:'Gagne 3 matchs classés',k:'wins',n:3,egg:1},{lv:4,txt:"Fabrique 1 carte à l'Atelier",k:'craft',n:1},{lv:5,txt:'Obtiens 2 cartes Légendaires ou mieux',k:'leg',n:2},{lv:6,txt:'Devine 5 champions',k:'guess',n:5,egg:1},{lv:8,txt:'Ouvre 40 boosters',k:'open',n:40},{lv:9,txt:'Remporte 5 Dragons',k:'drake',n:5},{lv:10,txt:'Obtiens une carte Mythique ou mieux',k:'myth',n:1,egg:1},{lv:12,txt:'Obtiens 100 nouvelles cartes',k:'news',n:100},{lv:14,txt:'Gagne 25 matchs classés',k:'wins',n:25},{lv:16,txt:'Utilise 10 Ultimes en Arène',k:'ult',n:10,egg:1},{lv:18,txt:'Ouvre 200 boosters',k:'open',n:200},{lv:20,txt:'Obtiens 4 cartes Mythiques ou mieux',k:'myth',n:4,egg:1},{lv:24,txt:'Gagne 80 matchs classés',k:'wins',n:80},{lv:28,txt:'Obtiens 300 nouvelles cartes',k:'news',n:300,egg:1}];
+function cqCur(){const s=chState(),q=CQ[s.q.i];if(!q)return {done:true};const k=chA(),locked=!k||chLevel(k).l<q.lv,p=Math.max(0,(st.stats[q.k]||0)-s.q.base);return {q,locked,p:Math.min(p,q.n),ok:!locked&&p>=q.n,i:s.q.i}}
+function cqClaim(){const c=cqCur();if(!c||!c.ok)return;const s=chState();s.q.i++;const nq=CQ[s.q.i];s.q.base=nq?(st.stats[nq.k]||0):0;st.ess+=200;if(c.q.egg)s.eggs++;addXP(150);save()}
+const canStar=k=>{const o=chOwn(k),s=starOf(k);return !!o&&s<3&&o.n>=STARC[s]&&st.ess>=STARE[s]};
+const pqReady=()=>{const c=cqCur();return !!(c&&c.ok)||chState().eggs>0||Object.keys(chState().own).some(canStar)};
+function hatch(kind,free){
+  const s=chState(),E=EGG[kind];
+  if(free){if(s.eggs<1)return;s.eggs--}else{if(st.ess<E.cost){toast("Pas assez d'Essence bleue.");return}st.ess-=E.cost}
+  let w=E.w.slice();if(kind==='r'){s.egp=(s.egp||0)+1;if(s.egp>=10)w=[0,0,1]}
+  let x=Math.random()*w.reduce((a,b)=>a+b,0),r=0;for(;r<3;r++){if(x<w[r])break;x-=w[r]}r=Math.min(r,2);if(r===2)s.egp=0;
+  const pool=CHB.filter(c=>c.r===r),k=pick(pool).k,res=chGive(k);st.stats.eggs=(st.stats.eggs||0)+1;save();hatchShow(res,E);
+}
+function hatchShow(res,E){
+  const c=CHK[res.k],R=CRAR[c.r],o=chOwn(res.k),s=starOf(res.k);
+  openModal(`<div class="hatchbox" style="--hc:${R.c};--ec:${E.c}"><div class="hstage" id="hst"><div class="hegg"><i></i><i></i></div><img class="hart" src="${chImg(res.k)}" alt=""></div>
+   <div class="hinfo" id="hinf"><span class="hrar">${R.k}</span><h1>${esc(c.n)}</h1><p>${res.isNew?'<b class="new">NOUVEAU COMPAGNON</b>':`Exemplaire n° ${res.n} · ${s<3?`${Math.min(o.n,STARC[s])}/${STARC[s]} pour ★${s+1}`:'déjà ★3'}`}</p><p class="small mute">${CBT[c.b].ic} ${CBT[c.b].n} · ${CBT[c.b].d(CBT[c.b].base)}</p>
+   <div class="row" style="justify-content:center"><button class="gold" id="hOk">Super !</button>${res.isNew?`<button class="ghost" id="hAct">Choisir comme compagnon</button>`:''}</div></div></div>`);
+  sfx('charge');haptic([20,40,20,40,40]);
+  setTimeout(()=>{const h=$('hst');if(!h)return;h.classList.add('crack');sfx('tear')},900);
+  setTimeout(()=>{const h=$('hst');if(!h)return;h.classList.add('open');sfx(c.r===2?'r5':c.r===1?'r4':'r3');haptic(c.r===2?[60,40,140]:[40,30,60]);const b=h.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,R.c,c.r*30+40,c.r*60+160);if(c.r===2)confetti(R.c,80);$('hinf').classList.add('on')},1500);
+  $('hOk').onclick=()=>{closeModal();rerender()};if($('hAct'))$('hAct').onclick=()=>{chState().act=res.k;save();closeModal();rerender()};
+}
+function starterPick(){
+  sfx('r4');
+  openModal(`<div class="starter"><p class="mute">Ton premier compagnon</p><h1>Choisis ton chibi</h1><p>Il t'accompagne partout, gagne de l'XP et te donne un bonus. Tu en trouveras des dizaines d'autres dans les œufs.</p>
+  <div class="stgrid">${STARTERS.map(k=>{const c=CHK[k],b=CBT[c.b];return `<button class="stpick" data-k="${k}"><img src="${chImg(k)}" alt=""><b>${esc(c.n)}</b><small>${b.ic} ${b.n} · ${b.d(b.base)}</small></button>`}).join('')}</div></div>`);
+  $('mbox').querySelector('.stgrid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;chGive(b.dataset.k);chState().act=b.dataset.k;save();closeModal();sfx('level');toast(`${CHK[b.dataset.k].n} te rejoint !`);go('partenaire')};
+}
+const buddyHTML=k=>`<div class="chbuddy bob" style="--hc:${CRAR[CHK[k].r].c}"><img src="${chImg(k,chOwn(k).sk||0)}" alt="${esc(CHK[k].n)}"><span class="chst">${'★'.repeat(starOf(k))}</span></div>`;
+
 
 /* ================= MISSIONS ================= */
 const MIS=[
@@ -87,7 +141,7 @@ const DAILY=[
 ];
 
 /* ================= ÉTAT ================= */
-let CARDS=[],BYID={},CH=[],REG=[],LINES={},BYREG=[],BYLINE={},V='';
+let CARDS=[],BYID={},CH=[],REG=[],LINES={},BYREG=[],BYLINE={},BYCH={},V='';
 const KEY='hexpocket_save_v1';
 const fresh=()=>({ess:300,en:10,enT:Date.now(),bonus:3,tk:MAXT,tkT:Date.now(),own:{},set:0,pity:0,mute:false,
   stats:{open:0,wins:0,games:0,guess:0,craft:0,news:0,leg:0,myth:0,ult:0,drake:0,duels:0,duelw:0,evc:0},rank:{s:0,lp:0,peak:0,streak:0},team:[0,0,0,0,0],
@@ -114,6 +168,11 @@ const img=c=>c.fb?CD+c.fb:`${DD}img/champion/loading/${champ(c).dd}_${c.num}.jpg
 const splash=c=>`${DD}img/champion/splash/${champ(c).dd}_${c.num}.jpg`;
 const square=dd=>`${DD}${V}/img/champion/${dd}.png`;
 const power=c=>RAR[c.t].p+hash(c.id)%9;
+/* maîtrise de champion : niveaux 1 à 7 selon le nombre de skins différents possédés */
+const MAST=[1,2,3,5,7,10];
+function mastery(ch){const L=BYCH[ch]||[],n=L.filter(owned).length,tot=L.length;if(!n)return {l:0,n,tot,next:1};if(n>=tot&&tot>=2)return {l:7,n,tot,next:null};let l=0;MAST.forEach((m,i)=>{if(n>=m)l=i+1});l=Math.min(l,6);return {l,n,tot,next:Math.min(l<6?MAST[l]:tot,tot)}}
+const mastM=c=>1+.03*Math.max(0,mastery(c.ch).l-1);
+const mastHTML=l=>`<span class="mast m${l}" title="Maîtrise ${l}">${l||'–'}</span>`;
 const owned=c=>st.own[c.id]||0;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),3000)}
 const mmss=ms=>`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
@@ -142,11 +201,12 @@ function sfx(k){
 }
 
 /* ================= PARTICULES ================= */
+const fxLayer=()=>{let l=$('fxl');if(!l){l=document.createElement('div');l.id='fxl';l.className='fxl';document.body.appendChild(l)}return l};
 function burst(x,y,color,n=24,spread=160){
   if(reduced())return;
   const box=document.createElement('div');box.className='fx';box.style.left=x+'px';box.style.top=y+'px';
   for(let i=0;i<n;i++){const s=document.createElement('i');const a=Math.random()*Math.PI*2,d=spread*(.4+Math.random()*.8);s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');s.style.background=Math.random()<.3?'#fff':color;s.style.animationDelay=Math.random()*.1+'s';const z=3+Math.random()*6;s.style.width=s.style.height=z+'px';box.appendChild(s)}
-  document.body.appendChild(box);setTimeout(()=>box.remove(),1300);
+  fxLayer().appendChild(box);setTimeout(()=>box.remove(),1300);
 }
 function floatTxt(el,txt,color){
   if(!el)return;const b=el.getBoundingClientRect(),s=document.createElement('div');s.className='ftxt';s.textContent=txt;s.style.color=color;s.style.left=(b.left+b.width/2)+'px';s.style.top=b.top+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),1100);
@@ -155,9 +215,9 @@ function floatTxt(el,txt,color){
 /* ================= ÉNERGIE ================= */
 function regen(){
   const now=Date.now(),M=maxE();
-  if(st.en>=M)st.enT=now;else{const g=Math.floor((now-st.enT)/EREG);if(g>0){st.en=Math.min(M,st.en+g);st.enT+=g*EREG;if(st.en>=M)st.enT=now}}
+  if(st.en>=M)st.enT=now;else{const g=Math.floor((now-st.enT)/eReg());if(g>0){st.en=Math.min(M,st.en+g);st.enT+=g*eReg();if(st.en>=M)st.enT=now}}
   const TR=tReg();
-  if(st.tk>=MAXT)st.tkT=now;else{const g=Math.floor((now-st.tkT)/TR);if(g>0){st.tk=Math.min(MAXT,st.tk+g);st.tkT+=g*TR;if(st.tk>=MAXT)st.tkT=now}}
+  if(st.tk>=maxT())st.tkT=now;else{const g=Math.floor((now-st.tkT)/TR);if(g>0){st.tk=Math.min(maxT(),st.tk+g);st.tkT+=g*TR;if(st.tk>=maxT())st.tkT=now}}
 }
 const energy=()=>st.en+st.bonus;
 function useEnergy(){if(st.bonus>0)st.bonus--;else{if(st.en>=maxE())st.enT=Date.now();st.en--}}
@@ -236,10 +296,11 @@ function showCard(id){
   if(!DESC){loadDesc().then(()=>{if(!$('modal').classList.contains('on'))return;showCard(id)})}
   openModal(`<div class="detail"><div>${cardHTML(c,{eager:1,live:1,ghost:1})}<a class="btnlink ghost" style="margin-top:12px;justify-content:center" href="${splash(c)}" target="_blank" rel="noopener">Voir le splash art ↗</a></div><div>
     ${n?ficheHTML(c):`<div class="fiche locked" style="--fc:${R.c}"><span class="fstage">${gemHTML(c.t,'xs')}${R.k}</span><h2>Carte non découverte</h2><p class="mute">${esc(champ(c).name)} · ${esc(region(c))}. Ouvre des boosters ${esc(region(c))} ou fabrique-la à l'Atelier.</p></div>`}
-    <div class="row" style="margin-top:14px">${n?`<span class="pill">×${n} possédée${n>1?'s':''}</span><button class="ghost" id="vit">${(st.vitrine||[]).includes(c.id)?'★ Retirer de la vitrine':'☆ Mettre en vitrine'}</button><button class="ghost" id="dis" ${n<2?'disabled':''}>Désenchanter un doublon (+${R.ess*2})</button>`:`<button class="gold big" id="craft" ${st.ess<R.craft?'disabled':''}>Fabriquer · <span class="ess"></span> ${fmt(R.craft)}</button><span class="small mute">Tu as ${fmt(st.ess)}</span>`}</div>
+    <div class="row" style="margin-top:14px">${n?`<span class="pill">×${n} possédée${n>1?'s':''}</span><button class="ghost" id="vit">${(st.vitrine||[]).includes(c.id)?'★ Retirer de la vitrine':'☆ Mettre en vitrine'}</button><button class="ghost" id="dis" ${n<2?'disabled':''}>Désenchanter un doublon (+${R.ess*2})</button>${SB?`<button class="ghost" id="sell">🏷 Vendre au marché</button><button class="ghost" id="trade">⇄ Proposer un échange</button>`:''}`:`<button class="gold big" id="craft" ${st.ess<craftCost(c)?'disabled':''}>Fabriquer · <span class="ess"></span> ${fmt(craftCost(c))}</button><span class="small mute">Tu as ${fmt(st.ess)}</span>`}</div>
   </div></div>`,1);
   tilt($('mbox').querySelector('.card'));
-  if($('craft'))$('craft').onclick=()=>{if(st.ess<R.craft)return;st.ess-=R.craft;st.own[c.id]=1;st.stats.craft++;bump('craft');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;save();sfx(rs(c.t));const b=$('mbox').querySelector('.card').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,R.c,50,200);if(c.t>=5)confetti(R.c,60);toast(`${c.name} fabriquée !`);showCard(id);rerender()};
+  if($('craft'))$('craft').onclick=()=>{const cc=craftCost(c);if(st.ess<cc)return;st.ess-=cc;st.own[c.id]=1;st.stats.craft++;bump('craft');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;save();sfx(rs(c.t));const b=$('mbox').querySelector('.card').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,R.c,50,200);if(c.t>=5)confetti(R.c,60);toast(`${c.name} fabriquée !`);showCard(id);rerender()};
+  if($('sell'))$('sell').onclick=()=>sellDialog(c);if($('trade'))$('trade').onclick=()=>{if(!BOARD&&SB)SB.rpc('classement').then(r=>{BOARD=r.data||[]}).finally(()=>tradeDialog(c));else tradeDialog(c)};
   if($('dis'))$('dis').onclick=()=>{if(owned(c)<2)return;st.own[c.id]--;st.ess+=R.ess*2;save();showCard(id);rerender()};
   if($('vit'))$('vit').onclick=()=>{st.vitrine=st.vitrine||[];const i=st.vitrine.indexOf(c.id);if(i>=0)st.vitrine.splice(i,1);else{st.vitrine.unshift(c.id);st.vitrine=st.vitrine.slice(0,3)}save();sfx('click');toast(i>=0?'Retirée de ta vitrine':'Ajoutée à ta vitrine (visible dans le classement)');showCard(id);rerender()};
 }
@@ -310,7 +371,7 @@ function evPackHTML(E){
 }
 VIEWS.boosters=()=>{
   const E=curEvent(),evOn=!!(st.evOn&&E),ri=st.set,r=evOn?E.name:REG[ri],cards=evOn?E.cards:BYREG[ri],have=cards.filter(owned).length,e=energy();
-  const ti=tierOf(st.rank.s),pin=MIS[ti].find(m=>!misDone(m)),a=act();
+  const ti=tierOf(st.rank.s),pin=MIS[ti].find(m=>!misDone(m)),a=chA();
   const bc=evOn?E.cards[0]:BYREG[ri].find(c=>c.t===0);if(bc)$('bgart').style.backgroundImage=`url(${splash(bc)})`;
   $('app').innerHTML=`<section class="bwrap">
   <div>
@@ -320,7 +381,7 @@ VIEWS.boosters=()=>{
       <div class="row" style="justify-content:space-between"><div><h2>${esc(r)}</h2><p class="mute small">${evOn?`Événement · ${have}/${cards.length} cartes de la ligne · 2 cartes de la ligne par booster · <span id="evT">${evLeft(E)}</span>`:`${have}/${cards.length} cartes · 6 cartes · 1 Épique ou mieux garantie`}</p></div><div class="bar" style="width:140px"><i style="width:${have/cards.length*100}%"></i></div></div>
       <div><div class="row small" style="justify-content:space-between"><b>${e} énergie${st.bonus?` <span class="mute">(dont ${st.bonus} bonus)</span>`:''}</b><span class="mute" id="enNext"></span></div>
       <div class="energy">${Array.from({length:maxE()},(_,i)=>`<i class="${i<st.en?'on':''}"></i>`).join('')}</div></div>
-      <div class="pity"><span>Légendaire ou mieux garantie dans <b>${PITY-st.pity}</b> booster${PITY-st.pity>1?'s':''}</span><div class="bar"><i style="width:${st.pity/PITY*100}%;background:linear-gradient(90deg,#9b5cff,#d79bff)"></i></div></div>
+      <div class="pity"><span>Légendaire ou mieux garantie dans <b>${pityN()-st.pity}</b> booster${pityN()-st.pity>1?'s':''}</span><div class="bar"><i style="width:${st.pity/pityN()*100}%;background:linear-gradient(90deg,#9b5cff,#d79bff)"></i></div></div>
       <div class="row"><button class="gold big" id="open1" style="flex:1" ${e<1?'disabled':''}>Ouvrir <small>(Espace)</small></button><button class="ghost" id="openAll" ${e<2?'disabled':''}>Tout ouvrir (${e})</button></div>
       ${pin?`<div class="pinned">📌 <b>Mission ${esc(TIERS[ti].n)}</b> · ${misText(pin)} <span class="mute">(${misProg(pin).join('/')})</span></div>`:''}
       ${evOn?evQuests(E):''}
@@ -328,7 +389,7 @@ VIEWS.boosters=()=>{
       <p class="mute small" style="margin-top:6px">${RAR.map((R,t)=>`${R.k} : ${cards.filter(c=>c.t===t).length}`).join(' · ')}</p></div></details>
     </div>
   </div>
-  <div class="packzone">${a?`<div class="buddy">${ART.partner(a,st.partner.skin[a]||0,{cls:'bob'})}<div class="bubble" id="bubble"></div></div>`:`<div class="buddy"><div class="egg small"></div><div class="bubble">${st.stats.open>=3?'Ton partenaire s\'éveille…':`Ouvre ${3-st.stats.open} booster${3-st.stats.open>1?'s':''} pour réveiller ton partenaire…`}</div></div>`}${evOn?evPackHTML(E):packHTML(ri,'pack')}<p class="mute small">Clique sur le booster pour le déchirer</p></div>
+  <div class="packzone">${a?`<div class="buddy" data-v="partenaire" title="Voir mon compagnon">${buddyHTML(a)}<div class="bubble" id="bubble"></div></div>`:`<div class="buddy"><div class="egg small"></div><div class="bubble">${st.stats.open>=3?'Ton premier compagnon t\'attend !':`Ouvre ${3-st.stats.open} booster${3-st.stats.open>1?'s':''} pour choisir ton premier compagnon…`}</div></div>`}${evOn?evPackHTML(E):packHTML(ri,'pack')}<p class="mute small">Clique sur le booster pour le déchirer</p></div>
   </section>`;
   $('sets').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){st.set=+b.dataset.s;st.evOn=0;save();sfx('click');rerender()}};
   if($('evb'))$('evb').onclick=()=>{st.evOn=st.evOn?0:1;save();sfx('click');rerender()};
@@ -336,36 +397,36 @@ VIEWS.boosters=()=>{
   $('open1').onclick=()=>openPacks(1);$('openAll').onclick=()=>openPacks(energy());
   $('pack').onclick=()=>openPacks(1);$('pack').onkeydown=ev=>{if(ev.key==='Enter')openPacks(1)};
   tilt($('pack'));
-  if(a){const c=pqCur(a),tips=[`Je sens quelque chose de rare dans ${r}…`,`Encore un ? Allez !`,`Plus que ${PITY-st.pity} avant la Légendaire assurée.`,`Bonus actif : ${PART[a].desc(alv())}.`];if(c&&c.q&&!c.locked)tips.push(`Ma quête : ${c.q.txt} (${c.p}/${c.q.n})`);if(c&&c.ok)tips.push('Ma quête est terminée, viens réclamer !');$('bubble').textContent=pick(tips)}
+  if(a){const c=cqCur(),tips=[`Je sens quelque chose de rare dans ${r}…`,`Encore un ? Allez !`,`Plus que ${pityN()-st.pity} avant la Légendaire assurée.`,`Mon bonus : ${CBT[CHK[a].b].d(bval(a))}.`,...(chState().eggs?['Un œuf t\'attend dans l\'onglet Partenaire !']:[])];if(c&&c.q&&!c.locked)tips.push(`Ma quête : ${c.q.txt} (${c.p}/${c.q.n})`);if(c&&c.ok)tips.push('Ma quête est terminée, viens réclamer !');$('bubble').textContent=pick(tips)}
   tickEn();
 };
-function tickEn(){const ev=$('evT'),E0=ev&&curEvent();if(E0)ev.textContent=evLeft(E0);const el=$('enNext');if(!el)return;el.textContent=st.en<maxE()?`+1 dans ${mmss(EREG-(Date.now()-st.enT))}`:'Énergie pleine'}
+function tickEn(){const ev=$('evT'),E0=ev&&curEvent();if(E0)ev.textContent=evLeft(E0);const el=$('enNext');if(!el)return;el.textContent=st.en<maxE()?`+1 dans ${mmss(eReg()-(Date.now()-st.enT))}`:'Énergie pleine'}
 
 function rollTier(slot,force){
   const x=Math.random();let t;
   if(slot<3)t=x<.03?2:x<.38?0:1;
   else if(slot<5)t=x<.03?4:x<.40?3:x<.46?2:1;
   else t=x<.003?8:x<.009?7:x<.024?6:x<.09?5:x<.25?4:3;
-  if(slot===5&&t<8&&Math.random()<bonusOf('braise')*.006)t++;
+  if((slot===5||(slot===4&&perk('luck',2)))&&t<8&&Math.random()<chB('luck')/100)t++;
   if(force&&t<4)t=4;
   if(slot===5&&st.forceMyth&&t<5){t=5;st.forceMyth=0}
   return t;
 }
 const nearT=(pool,t)=>{for(let d=0;d<9;d++)for(const x of d?[t-d,t+d]:[t]){if(x<0||x>8)continue;const p=pool.filter(c=>c.t===x);if(p.length)return pick(p)}return pick(pool)};
 function drawPack(ri){
-  const E=ri==='ev'&&curEvent(),force=st.pity>=PITY-1,out=[];
-  for(let s=0;s<6;s++){const t=rollTier(s,s===5&&force),pool=E?(s>=4?E.cards:CARDS):BYREG[ri];out.push(nearT(pool,t))}
+  const E=ri==='ev'&&curEvent(),force=st.pity>=pityN()-1,out=[],used=new Set();
+  for(let s=0;s<6;s++){const t=rollTier(s,s===5&&force),pool=E?(s>=4?E.cards:CARDS):BYREG[ri],free=pool.filter(c=>!used.has(c.id)),c=nearT(free.length?free:pool,t);used.add(c.id);out.push(c)}
   const best=Math.max(...out.map(c=>c.t));st.pity=best>=4?0:st.pity+1;
   return out.sort((a,b)=>a.t-b.t);
 }
 let REV={pull:[],i:0,multi:false,state:'up'};
-const haptic=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-function shake(k=1){if(reduced())return;document.body.classList.remove('shk1','shk2','shk3');void document.body.offsetWidth;document.body.classList.add('shk'+k);setTimeout(()=>document.body.classList.remove('shk'+k),700)}
+let HAPT=0;const haptic=p=>{try{if(st.novib||!navigator.vibrate)return;const now=Date.now();if(now-HAPT<120)return;HAPT=now;navigator.vibrate(p)}catch(e){}};
+function shake(k=1){if(reduced())return;const r=$('reveal'),el=(r&&r.classList.contains('on')&&($('stage')||r.querySelector('.mvp')||r.querySelector('.grid6')))||document.querySelector('.packzone')||$('app');if(!el)return;el.classList.remove('shk1','shk2','shk3');void el.offsetWidth;el.classList.add('shk'+k);setTimeout(()=>el.classList.remove('shk'+k),700)}
 function openPacks(n){
   regen();n=Math.min(n,energy());if(n<1){toast("Plus d'énergie ! Elle se recharge toute seule.");return}
   if(REV.opening)return;REV.opening=true;
-  const pk=$('pack'),pull=[],essB=1+bonusOf('hexi')*.02;
-  const evp=st.evOn&&curEvent()?'ev':st.set;for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(evp)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=Math.round(RAR[c.t].ess*essB);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id]})}}
+  const pk=$('pack'),pull=[];
+  const evp=st.evOn&&curEvent()?'ev':st.set;for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(evp)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=essFor(c,isNew);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id]})}}
   st.stats.open+=n;bump('open',n);checkUnlocks();addXP(10*n);save();
   const best=Math.max(...pull.map(p=>p.c.t));
   REV={pull,i:0,multi:n>1,state:'up',best,opening:true};
@@ -390,7 +451,7 @@ function revealOne(){
   const {pull,i}=REV,{c}=pull[i],R=RAR[c.t],left=pull.length-i-1;
   REV.state=c.t>=4?'down':'up';REV.charge=0;
   $('reveal').classList.toggle('tension',c.t>=4);
-  $('reveal').innerHTML=`<div class="rbgsplash" id="rbs"></div><div class="rays" id="rays" style="--rc:${R.c}"></div>
+  $('reveal').innerHTML=`<div class="rclip"><div class="rbgsplash" id="rbs"></div><div class="rays" id="rays" style="--rc:${R.c}"></div></div>
   <div class="count">${pips()}<span>Carte <b>${i+1}</b> / ${pull.length}</span></div>
   <div class="pile" id="stage">${Array.from({length:Math.min(left,4)},(_,k)=>`<div class="cback" style="transform:translate(${(k+1)*6}px,${(k+1)*5}px) rotate(${(k+1)*1.2}deg)"></div>`).reverse().join('')}
    <div class="flipper ${REV.state==='down'?'':'on instant'} ${c.t>=4?'aura':''} ${c.t>=5?'quake':''}" id="flipper" style="--ac:${R.c}"><div class="face fback"><div class="cback"></div>${c.t>=4?`<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100" id="ringc"/></svg>`:''}</div><div class="face ffront">${cardHTML(c,{eager:1,live:1,cls:'g'+c.t})}</div></div><div class="banner" id="banner"></div></div>
@@ -407,11 +468,11 @@ function revealOne(){
   st0.oncontextmenu=e=>e.preventDefault();
 }
 function startCharge(){
-  if(REV.charging)return;REV.charging=true;REV.auto=false;const {c}=REV.pull[REV.i];const t0=performance.now(),D=c.t>=6?1400:c.t>=5?1100:850;
+  if(REV.charging)return;REV.charging=true;REV.auto=false;REV.hq=0;const {c}=REV.pull[REV.i];const t0=performance.now(),D=c.t>=6?1400:c.t>=5?1100:850;
   const ring=$('ringc'),f=$('flipper');f.classList.add('charging');
   let osc=null,g=null;try{if(!st.mute){AC=AC||new (window.AudioContext||window.webkitAudioContext)();osc=AC.createOscillator();g=AC.createGain();osc.type='sawtooth';osc.frequency.value=120;g.gain.value=.04;osc.connect(g).connect(AC.destination);osc.start()}}catch(e){}
   REV.stopOsc=()=>{try{osc&&osc.stop()}catch(e){}osc=null};
-  const step=now=>{if(!REV.charging)return;const k=Math.min(1,(now-t0)/D);REV.charge=k;if(ring)ring.style.strokeDashoffset=100-k*100;f.style.setProperty('--ck',k);if(osc)osc.frequency.value=120+k*700;if(k>.5)haptic(10);
+  const step=now=>{if(!REV.charging)return;const k=Math.min(1,(now-t0)/D);REV.charge=k;if(ring)ring.style.strokeDashoffset=100-k*100;f.style.setProperty('--ck',k);if(osc)osc.frequency.value=120+k*700;const q=Math.floor(k*4);if(q>(REV.hq||0)&&q<4){REV.hq=q;haptic(12+q*8)}
     if(k>=1){stopCharge();reveal();return}requestAnimationFrame(step)};
   requestAnimationFrame(step);
 }
@@ -422,7 +483,7 @@ function reveal(){
   meta();climax(c);REV.justRevealed=true;setTimeout(()=>REV.justRevealed=false,700);
   const p=$('reveal').querySelector('.pips');if(p)p.outerHTML=pips();
 }
-function meta(){const {c,isNew,n}=REV.pull[REV.i],R=RAR[c.t];$('rmeta').innerHTML=`<span class="badge" style="--bc:${R.c}">${gemHTML(c.t,'s')}${R.k}</span><span>${esc(c.name)}</span>${isNew?'<span class="new stamp">NOUVEAU</span>':`<span class="mute small">doublon ×${n}</span>`}<span class="mute"><span class="ess"></span> +${Math.round(R.ess*(1+bonusOf('hexi')*.02))}</span>`}
+function meta(){const {c,isNew,n}=REV.pull[REV.i],R=RAR[c.t];$('rmeta').innerHTML=`<span class="badge" style="--bc:${R.c}">${gemHTML(c.t,'s')}${R.k}</span><span>${esc(c.name)}</span>${isNew?'<span class="new stamp">NOUVEAU</span>':`<span class="mute small">doublon ×${n}</span>`}<span class="mute"><span class="ess"></span> +${essFor(c,isNew)}</span>`}
 function climax(c){
   const R=RAR[c.t],f=$('flipper');if(!f)return;sfx(rs(c.t));
   if(c.t<3)return;
@@ -431,8 +492,8 @@ function climax(c){
   if(c.t<4)return;
   haptic(c.t>=6?[80,40,80,40,200]:c.t>=5?[60,40,120]:[60,30,60]);
   shake(c.t>=6?3:c.t>=5?2:1);
-  const fl=document.createElement('div');fl.className='flash';fl.style.background=`radial-gradient(circle,#fff,${R.c} 30%,transparent 75%)`;$('reveal').appendChild(fl);
-  for(let k=0;k<(c.t>=6?3:c.t>=5?2:1);k++){const w=document.createElement('div');w.className='wave';w.style.setProperty('--wc',R.c);w.style.left=cx+'px';w.style.top=cy+'px';w.style.animationDelay=k*.18+'s';document.body.appendChild(w);setTimeout(()=>w.remove(),1600)}
+  const fl=document.createElement('div');fl.className='flash';fl.style.background=`radial-gradient(circle,#fff,${R.c} 30%,transparent 75%)`;fxLayer().appendChild(fl);setTimeout(()=>fl.remove(),1000);
+  for(let k=0;k<(c.t>=6?3:c.t>=5?2:1);k++){const w=document.createElement('div');w.className='wave';w.style.setProperty('--wc',R.c);w.style.left=cx+'px';w.style.top=cy+'px';w.style.animationDelay=k*.18+'s';fxLayer().appendChild(w);setTimeout(()=>w.remove(),1600)}
   $('rays').classList.add('on');
   $('banner').innerHTML=`<div class="bn" style="--bc:${R.c}">${gemHTML(c.t,'b')}<b>${R.k.toUpperCase()}</b>${c.t>=6?'<small>Une des cartes les plus rares du jeu</small>':''}</div>`;
   if(c.t>=5){confetti(R.c,c.t>=6?140:70);setTimeout(()=>burst(cx,cy,'#ffffff',40,260),500)}
@@ -441,7 +502,7 @@ function climax(c){
 function confetti(col,n){
   if(reduced())return;const box=document.createElement('div');box.className='confetti';
   for(let i=0;i<n;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'vw';p.style.background=Math.random()<.4?col:pick(['#f0e6d2','#c8aa6e','#fff',col]);p.style.animationDuration=1.6+Math.random()*1.6+'s';p.style.animationDelay=Math.random()*.5+'s';p.style.setProperty('--r',(Math.random()*720-360)+'deg');p.style.setProperty('--x',(Math.random()*120-60)+'px');box.appendChild(p)}
-  document.body.appendChild(box);setTimeout(()=>box.remove(),4000);
+  fxLayer().appendChild(box);setTimeout(()=>box.remove(),4000);
 }
 function tap(){
   if(REV.busy||REV.multi)return;
@@ -463,6 +524,7 @@ function ficheHTML(c){
    ${ch.passive?`<div class="fab"><span class="ftag">Talent</span><b>${esc(ch.passive)}</b><p>${esc(ch.name)} gagne +${Math.round(p/8)} % de puissance quand il joue à son poste principal.</p></div>`:''}
    ${ch.spells?`<div class="fat">${cost(1)}<b>${esc(ch.spells[0])}</b><span class="dmg">${qd}</span></div>
    <div class="fat">${cost(3)}<b>${esc(ch.spells[3])}</b><span class="dmg">${rd}${c.t>=4?'+':''}</span></div>${c.t>=4?`<p class="fnote">Ultime en Arène : ×${c.t>=5?'2,2':'1,8'} sur sa voie, une fois par match.</p>`:''}`:''}
+   ${(()=>{const M=mastery(c.ch);return `<div class="fmast">${mastHTML(M.l)}<span><b>Maîtrise ${M.l}/7</b> · ${M.n}/${M.tot} skins de ${esc(ch.name)}${M.next?` · prochain niveau à ${M.next}`:' · maîtrise complète !'}${M.l>1?` · <span class="gold-t">+${(M.l-1)*3} % en Arène</span>`:''}</span></div>`})()}
    <div class="fwr"><div><small>Faiblesse</small>${esc(TAGFR[WEAK[cl][0]])} ×2</div><div><small>Résistance</small>${esc(TAGFR[WEAK[cl][1]])} −20</div><div><small>Postes</small>${lanesOf(c).map(i=>LANES[i]).join(' · ')}</div></div>
    ${desc?`<p class="flavor">${esc(desc.length>320?desc.slice(0,desc.lastIndexOf(' ',317))+'…':desc)}</p>`:''}
    <div class="ffoot"><span>${gemHTML(c.t,'xs')}${R.k}</span><span>${String(BYREG[champ(c).r].indexOf(c)+1).padStart(3,'0')}/${BYREG[champ(c).r].length}</span>${lines.length?`<span>${esc(lines[0])}</span>`:''}<span>Illus. Riot Games</span></div>
@@ -478,11 +540,11 @@ function zoomIn(){
 function zoomOut(){const z=$('zoomov');if(z)z.remove();$('reveal').classList.remove('zoomed')}
 function revealAll(){
   const {pull}=REV;REV.multi=true;$('reveal').classList.remove('tension');
-  const tot=pull.reduce((a,{c})=>a+Math.round(RAR[c.t].ess*(1+bonusOf('hexi')*.02)),0),news=pull.filter(p=>p.isNew).length;
+  const tot=pull.reduce((a,{c,isNew})=>a+essFor(c,isNew),0),news=pull.filter(p=>p.isNew).length;
   const sorted=[...pull].sort((a,b)=>b.c.t-a.c.t||b.isNew-a.isNew);
   let list=pull.length>18?sorted.slice(0,18):pull;
   const best=sorted[0],bc=best.c;
-  $('reveal').innerHTML=`<div class="rays ${bc.t>=4?'on':''}" style="--rc:${RAR[bc.t].c}"></div><div class="count"><span>${pull.length>6?`${pull.length/6} boosters ouverts`:'Ton booster'}</span></div>
+  $('reveal').innerHTML=`<div class="rclip"><div class="rays ${bc.t>=4?'on':''}" style="--rc:${RAR[bc.t].c}"></div></div><div class="count"><span>${pull.length>6?`${pull.length/6} boosters ouverts`:'Ton booster'}</span></div>
   ${bc.t>=4&&pull.length>6?`<div class="mvp"><div class="mvpc">${cardHTML(bc,{live:1,cls:'g'+bc.t})}</div><div><span class="mute small">Meilleure carte</span><h2>${esc(bc.name)}</h2><span class="badge" style="--bc:${RAR[bc.t].c}">${gemHTML(bc.t,'s')}${RAR[bc.t].k}</span></div></div>`:''}
   <div class="grid6${list.length>6?' many':''}">${list.map(({c,isNew},k)=>`<div class="pop" style="animation-delay:${k*70}ms">${cardHTML(c,{cls:'g'+(c.t>=3?c.t:0)})}${isNew?'<div style="text-align:center;margin-top:4px"><span class="new">NOUVEAU</span></div>':''}</div>`).join('')}</div>
   ${list.length<pull.length?`<p class="mute small">Meilleures cartes affichées · ${pull.length} cartes au total · ${[8,7,6,5,4,3].map(t=>{const k=pull.filter(p=>p.c.t===t).length;return k?`${k} ${RAR[t].k}`:''}).filter(Boolean).join(' · ')}</p>`:''}
@@ -499,7 +561,7 @@ function endReveal(){$('reveal').classList.remove('on','tension');$('reveal').in
 
 /* ================= COLLECTION ================= */
 /* ---- paliers de collection ---- */
-const MS=[{p:25,t:'300 Essence · +3 énergie',f:()=>{st.ess+=300;st.bonus+=3}},{p:50,t:'800 Essence · Booster Mythique garanti',f:()=>{st.ess+=800;st.forceMyth=1;st.bonus+=1}},{p:75,t:'2 000 Essence · +10 énergie',f:()=>{st.ess+=2000;st.bonus+=10}},{p:100,t:'5 000 Essence · +15 énergie · Couronne de maître',f:()=>{st.ess+=5000;st.bonus+=15}}];
+const MS=[{p:25,t:'300 Essence · +3 énergie',f:()=>{st.ess+=300;st.bonus+=3}},{p:50,t:'800 Essence · Booster Mythique garanti',f:()=>{st.ess+=800;st.forceMyth=1;st.bonus+=1}},{p:75,t:'2 000 Essence · +10 énergie · 1 œuf',f:()=>{st.ess+=2000;st.bonus+=10;chState().eggs++}},{p:100,t:'5 000 Essence · +15 énergie · Couronne de maître',f:()=>{st.ess+=5000;st.bonus+=15}}];
 const msState=(ri,k)=>{st.ms=st.ms||{};const L=BYREG[ri],h=L.filter(owned).length;return st.ms[`r${ri}-${MS[k].p}`]?'done':h/L.length*100>=MS[k].p?'ready':'lock'};
 const master=ri=>!!(st.ms&&st.ms[`r${ri}-100`]);
 const msReady=()=>REG.some((_,ri)=>MS.some((m,k)=>msState(ri,k)==='ready'));
@@ -518,7 +580,7 @@ VIEWS.collection=()=>{
   if(CV.sel===null){
     const lines=Object.keys(BYLINE).filter(k=>BYLINE[k].length>=4).sort((a,b)=>BYLINE[b].length-BYLINE[a].length);
     const items=CV.mode==='reg'?REG.map((r,i)=>({k:'r'+i,n:r,ic:sic(r),list:BYREG[i]})):lines.map(k=>({k:'l'+k,n:LINES[k],ic:`<img src="${img(BYLINE[k][0])}" alt="" loading="lazy">`,list:BYLINE[k]}));
-    $('app').innerHTML=`<div class="view-head"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${(Math.round(tot/CARDS.length*1000)/10).toLocaleString('fr-FR')} % du jeu</p></div>
+    $('app').innerHTML=`<div class="view-head"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${(Math.round(tot/CARDS.length*1000)/10).toLocaleString('fr-FR')} % du jeu</p>${(()=>{const top=CH.map((h,i)=>({h,i,m:mastery(i)})).filter(x=>x.m.l).sort((a,b)=>b.m.l-a.m.l||b.m.n-a.m.n).slice(0,8);return top.length?`<div class="masts"><span class="small mute">Meilleures maîtrises</span>${top.map(x=>`<span class="mchip" title="${esc(x.h.name)} : ${x.m.n}/${x.m.tot} skins"><img src="${square(x.h.dd)}" alt="">${mastHTML(x.m.l)}</span>`).join('')}</div>`:''})()}</div>
     <div class="ctabs"><button class="ghost" aria-pressed="${CV.mode==='reg'}" data-m="reg">Extensions</button><button class="ghost" aria-pressed="${CV.mode==='line'}" data-m="line">Lignes de skins</button></div></div>
     <div class="vitrine panel"><div><span class="fstage">Ta vitrine</span><h3>Tes 3 cartes préférées</h3><p class="small mute">Elles s'affichent à côté de ton pseudo dans le classement. Ouvre une carte et clique sur « Mettre en vitrine ».</p></div><div class="vslots">${[0,1,2].map(i=>{const id=(st.vitrine||[])[i],c=id&&BYID[id];return c&&owned(c)?cardHTML(c,{live:1}):'<div class="vempty">☆</div>'}).join('')}</div></div>
     <div class="rarbar">${RAR.map((R,t)=>{const all=CARDS.filter(c=>c.t===t).length,h=CARDS.filter(c=>c.t===t&&owned(c)).length;return `<div><span class="badge" style="--bc:${R.c}">${gemHTML(t,'s')}${R.k}</span><b>${h}</b><span class="mute small">/ ${all}</span></div>`}).join('')}</div>
@@ -556,7 +618,7 @@ function synergies(cards,team){
   out.push({on:ln>=2,t:ln>=2?`${ln} × ${LINES[bl]} +${Math.min(ln*3,15)} %`:'2 même ligne de skins +6 %',v:ln>=2?Math.min(ln*.03,.15):0});
   const main=cards.filter(c=>{const tl=TAGL[cls(c)];return tl&&tl.includes(team.indexOf(c.id))}).length;
   out.push({on:main>=3,t:`${main}/5 au poste principal +${main*2} %`,v:main*.02});
-  const g=bonusOf('givre');if(g)out.push({on:true,t:`${ART.SP.givre.name} +${g} %`,v:g*.01});
+  const g=chB('arena');if(g)out.push({on:true,t:`${CHK[chA()].n} +${g} %`,v:g*.01});
   return out;
 }
 const teamCards=()=>st.team.map(id=>id&&BYID[id]&&owned(BYID[id])?BYID[id]:null);
@@ -591,7 +653,7 @@ const hand=ph=>shuffle(Object.keys(TAC).filter(k=>TAC[k].ph.includes(ph))).slice
 let MATCH=null;
 function newMatch(){MATCH={stage:'ban',s:st.rank.s,me:teamCards(),foe:foeTeam(st.rank.s),name:pick(FOES),ph:0,hp:[100,100],tw:[[100,100,100,100,100],[100,100,100,100,100]],gold:[0,0],perm:[0,0],ult:false,hand:hand(0),log:[],ban:null}}
 const goldM=g=>1+g/20000;
-function lanePow(side,i,ph){const M=MATCH,c=side?M.foe[i]:M.me[i];return power(c)*PHM[cls(c)][Math.min(ph,2)]*(1+(side?M.foeSyn:M.mySyn)+M.perm[side])*goldM(M.gold[side])}
+function lanePow(side,i,ph){const M=MATCH,c=side?M.foe[i]:M.me[i];return power(c)*(side?1:mastM(c))*PHM[cls(c)][Math.min(ph,2)]*(1+(side?M.foeSyn:M.mySyn)+M.perm[side])*goldM(M.gold[side])}
 VIEWS.arena=()=>{
   regen();
   if(MATCH)return renderMatch();
@@ -608,7 +670,7 @@ VIEWS.arena=()=>{
       ${blocked?`<p class="pinned small">Promotion bloquée : termine les <a href="#missions" style="color:var(--gold2)">missions ${esc(TIERS[ti].n)}</a>.</p>`:''}
       <div class="ladder">${Array.from({length:31},(_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>
       <p class="small mute">Meilleur rang : ${rankLabel(st.rank.peak)} · ${st.stats.wins} V / ${st.stats.games-st.stats.wins} D</p>
-      <div class="row" style="justify-content:center"><span class="pill"><span class="ticket"></span>${st.tk}/${MAXT} tickets</span><span class="small mute" id="tkNext"></span></div>
+      <div class="row" style="justify-content:center"><span class="pill"><span class="ticket"></span>${st.tk}/${maxT()} tickets</span><span class="small mute" id="tkNext"></span></div>
       <details class="small" style="text-align:left;width:100%"><summary class="mute" style="cursor:pointer">Règles du match</summary><ul class="rules">
         <li>Chaque voie a une tour (100 PV). Les dégâts au-delà passent sur le Nexus (100 PV).</li>
         <li>5 phases au maximum. À chaque phase, tu choisis 1 tactique sur 3 et l'adversaire en joue une aussi.</li>
@@ -629,7 +691,7 @@ VIEWS.arena=()=>{
   if(SB)board();
   $('auto').onclick=()=>{autoTeam();sfx('click');rerender()};
   $('app').querySelector('.team').onclick=e=>{const sl=e.target.closest('[data-slot]');if(sl)pickFor(+sl.dataset.slot)};
-  $('play').onclick=()=>{regen();if(st.tk<1)return;if(st.tk>=MAXT)st.tkT=Date.now();st.tk--;save();newMatch();sfx('r2');rerender();window.scrollTo(0,0)};
+  $('play').onclick=()=>{regen();if(st.tk<1)return;if(st.tk>=maxT())st.tkT=Date.now();st.tk--;save();newMatch();sfx('r2');rerender();window.scrollTo(0,0)};
   tickTk();
 };
 let BT='rang',BOARD=null;
@@ -667,7 +729,7 @@ function startDuel(r){
   newMatch();Object.assign(MATCH,{foe:T.slice(),name:r.pseudo,duel:r.pseudo,s:Math.max(r.rang||0,8)});
   closeModal();sfx('r2');go('arena');window.scrollTo(0,0);
 }
-function tickTk(){const t=$('tkNext');if(t)t.textContent=st.tk<MAXT?`+1 dans ${mmss(tReg()-(Date.now()-st.tkT))}`:''}
+function tickTk(){const t=$('tkNext');if(t)t.textContent=st.tk<maxT()?`+1 dans ${mmss(tReg()-(Date.now()-st.tkT))}`:''}
 function pickFor(l){
   const cur=st.team[l],usedCh=new Set(st.team.filter((id,i)=>id&&i!==l).map(id=>BYID[id]&&BYID[id].ch));
   const opts=CARDS.filter(c=>owned(c)&&lanesOf(c).includes(l)&&!usedCh.has(c.ch)).sort((a,b)=>power(b)-power(a));
@@ -742,7 +804,7 @@ function resolvePhase(myT){
     }
   }
   let ultLane=-1;
-  if(M.ultNow&&!M.ult){const u=ultOf(M);if(u){M.ult=true;ultLane=u.i;mods[0].lane[u.i]*=u.c.t>=5?2.2:1.8;L.push(`<b class="gold-t">ULTIME</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`);bump('ult');st.stats.ult++;sfx('ult')}}
+  if(M.ultNow&&!M.ult){const u=ultOf(M);if(u){M.ult=true;ultLane=u.i;mods[0].lane[u.i]*=(u.c.t>=5?2.2:1.8)+(perk('arena',2)?.3:0);L.push(`<b class="gold-t">ULTIME</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`);bump('ult');st.stats.ult++;sfx('ult')}}
   if(ph>=1&&!M.foeUlt&&Math.random()<.35+ph*.15){const u=M.foe.map((c,i)=>({c,i})).filter(x=>x.c.t>=4)[0];if(u){M.foeUlt=true;mods[1].lane[u.i]*=1.8;L.push(`<b class="r">ULTIME adverse</b> de ${esc(champ(u.c).name)} sur ${LANES[u.i]} !`)}}
   M.log.push(...L);M.ultNow=false;
   rerender();
@@ -782,7 +844,7 @@ function finishMatch(win){
       if(leaving&&!tierDone(tierOf(s))){st.rank.lp=needLP(s);msg=`Promotion bloquée : termine les missions ${TIERS[tierOf(s)].n} !`;break}
       st.rank.lp-=needLP(s);st.rank.s++;up=true}
   }else{st.rank.streak=0;lp=-(13+Math.floor(rnd(0,7)));st.rank.lp=Math.max(0,st.rank.lp+lp);addXP(8)}
-  if(st.rank.s>st.rank.peak){for(let s=st.rank.peak+1;s<=st.rank.s;s++){const ti=tierOf(s),nt=tierOf(s-1)!==ti;st.ess+=nt?400*(ti+1):100*(ti+1);if(nt)st.bonus+=5}st.rank.peak=st.rank.s}
+  if(st.rank.s>st.rank.peak){for(let s=st.rank.peak+1;s<=st.rank.s;s++){const ti=tierOf(s),nt=tierOf(s-1)!==ti;st.ess+=nt?400*(ti+1):100*(ti+1);if(nt){st.bonus+=5;chState().eggs++}}st.rank.peak=st.rank.s}
   save();
   Object.assign(M,{stage:'end',win,lp,msg,up});
   sfx(win?'win':'lose');rerender();
@@ -792,34 +854,52 @@ function finishMatch(win){
 function endHTML(){const M=MATCH;if(M.duel)return `<div class="result ${M.win?'win':'lose'}">${M.win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">Duel amical contre ${esc(M.duel)} · ${M.gain?`+${M.gain} Essence`:M.win?'récompenses de duel du jour déjà gagnées':'pas de LP en jeu'}</div></div><div class="row" style="justify-content:center;margin-top:12px"><button class="gold big" id="again">Retour à l'Arène</button></div>`;return `<div class="result ${M.win?'win':'lose'}">${M.win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">${M.lp>0?'+':''}${M.lp} LP${M.win?` · +${20+tierOf(M.s)*10} Essence`:''} · ${rankLabel(st.rank.s)} · ${st.rank.lp} LP</div></div>${M.msg?`<p class="pinned small" style="margin-top:10px">${esc(M.msg)}</p>`:''}<div class="row" style="justify-content:center;margin-top:12px"><button class="gold big" id="again">Retour à l'Arène</button></div>`}
 function celebrate(){
   const s=st.rank.s,ti=tierOf(s);sfx('r4');
-  openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:200px" class="emb glowup">${emblem(ti)}</div><p class="mute">Promotion !</p><h1>${rankLabel(s)}</h1><p>${tierOf(s-1)!==ti?`Nouveau palier : <b>+${fmt(400*(ti+1))} Essence</b> et <b>+5 énergie bonus</b>. De nouvelles missions de rang sont disponibles.`:`+${fmt(100*(ti+1))} Essence bleue`}</p><button class="gold" id="cOk">Continuer</button></div>`);
+  openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:200px" class="emb glowup">${emblem(ti)}</div><p class="mute">Promotion !</p><h1>${rankLabel(s)}</h1><p>${tierOf(s-1)!==ti?`Nouveau palier : <b>+${fmt(400*(ti+1))} Essence</b> et <b>+5 énergie bonus</b> et <b>1 œuf de compagnon</b>. De nouvelles missions de rang sont disponibles.`:`+${fmt(100*(ti+1))} Essence bleue`}</p><button class="gold" id="cOk">Continuer</button></div>`);
   $('cOk').onclick=()=>{closeModal();setTimeout(flushUnlocks,300)};
 }
 
 /* ================= PARTENAIRE ================= */
-function partnerUnlocked(k){
-  sfx('r4');
-  openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:220px" class="hatch">${ART.partner(k,0,{cls:'bob'})}</div><p class="mute">Nouveau partenaire !</p><h1>${ART.SP[k].name}</h1><p><b>${PART[k].bonus}</b> · ${PART[k].desc(1)}. Il gagne de l'XP quand tu joues, débloque des quêtes et des skins en montant de niveau.</p><button class="gold big" id="pOk">Voir mon partenaire</button></div>`);
-  $('pOk').onclick=()=>{closeModal();go('partenaire')};
-}
 VIEWS.partenaire=()=>{
-  const a=act();
-  $('app').innerHTML=`<div class="view-head"><div><h1>Tes <em>partenaires</em></h1><p>Ton partenaire actif gagne de l'XP à chaque booster, match et quête, et son bonus grandit avec son niveau. Tous les 5 niveaux, tu gagnes +1 énergie max. Chaque partenaire a ses quêtes, qui se débloquent au fil des niveaux.</p></div></div>
-  <div class="plist">${Object.keys(PART).map(k=>{const un=st.partner.un[k],L=plevel(st.partner.xp[k]||0),sk=st.partner.skin[k]||0,c=pqCur(k);return `<section class="panel pcard ${k===a?'active':''} ${un?'':'locked'}">
-    <div class="pstage">${un?ART.partner(k,sk,{cls:'bob'}):`<div class="egg"></div>`}</div>
-    <div class="pinfo"><div class="row" style="justify-content:space-between"><h2>${un?ART.SP[k].name:'Œuf mystérieux'}</h2>${un?`<span class="pill">Niv. ${L.l}</span>`:''}</div>
-    ${un?`<div class="bar" style="margin:10px 0 4px"><i style="width:${L.need?L.xp/L.need*100:100}%;background:linear-gradient(90deg,var(--hex),#9ffff6)"></i></div><p class="small mute">${L.need?`${L.xp} / ${L.need} XP`:'Niveau max'}</p>
-      <p style="margin:12px 0"><b>${PART[k].bonus}</b> · ${PART[k].desc(L.l)}</p>
-      <div class="pq">${c&&c.done?'<b>✔ Toutes les quêtes sont terminées !</b>':c?`<div class="row" style="justify-content:space-between"><span class="small mute">Quête ${c.i+1}/${PQ[k].length}</span>${c.locked?`<span class="small mute">🔒 Niveau ${c.q.lv}</span>`:''}</div><b>${esc(c.q.txt)}</b><div class="row" style="justify-content:space-between;margin-top:6px"><div class="bar" style="flex:1"><i style="width:${c.p/c.q.n*100}%;background:linear-gradient(90deg,#f0d58c,#c89b3c)"></i></div><span class="small">${c.p}/${c.q.n}</span>${c.ok?`<button class="gold claim" data-pq="${k}">Réclamer</button>`:''}</div><span class="small mute">Récompense : 100 XP · 150 Essence · 1 énergie</span>`:''}</div>
-      <div class="skins">${ART.SKINS.map((s,i)=>`<button class="skin ${i===sk?'sel':''}" data-sk="${k}:${i}" ${L.l<s.lv?'disabled':''} title="${s.n}">${ART.partner(k,i)}<span>${L.l<s.lv?`🔒 Niv. ${s.lv}`:esc(s.n)}</span></button>`).join('')}</div>
-      <div class="row" style="margin-top:14px">${k===a?'<span class="pill" style="color:var(--hex)">✔ Partenaire actif</span>':`<button class="gold" data-act="${k}">Choisir comme partenaire</button>`}</div>`
-    :`<p class="mute" style="margin-top:10px">🔒 ${PART[k].unlock}</p><p class="small mute" style="margin-top:6px">Bonus : ${PART[k].bonus}</p>`}
-    </div></section>`}).join('')}</div>`;
-  $('app').querySelector('.plist').onclick=e=>{
-    const s=e.target.closest('[data-sk]');if(s&&!s.disabled){const [k,i]=s.dataset.sk.split(':');st.partner.skin[k]=+i;save();sfx('click');rerender()}
-    const b=e.target.closest('[data-act]');if(b){st.partner.active=b.dataset.act;save();sfx('level');rerender()}
-    const q=e.target.closest('[data-pq]');if(q){pqClaim(q.dataset.pq);sfx('r3');const r=q.getBoundingClientRect();burst(r.left+r.width/2,r.top,'#f0d58c',24,110);toast('Quête terminée : +100 XP · +150 Essence · +1 énergie');rerender()}
-  };
+  const S=chState(),a=chA(),flt=S.flt||'all';
+  if(!a&&!Object.keys(S.own).length){
+    $('app').innerHTML=`<div class="view-head"><div><h1>Tes <em>compagnons</em></h1><p>Ouvre ${Math.max(0,3-st.stats.open)||''} ${st.stats.open<3?`booster${3-st.stats.open>1?'s':''} pour choisir ton premier chibi.`:'Ton premier chibi t\'attend !'}</p></div></div>${st.stats.open>=3?'<button class="gold big" id="stp">Choisir mon premier compagnon</button>':''}`;
+    if($('stp'))$('stp').onclick=starterPick;return;
+  }
+  const c=CHK[a],o=chOwn(a),L=chLevel(a),s=starOf(a),b=CBT[c.b],R=CRAR[c.r],cq=cqCur(),tc=treatCost();
+  const owned=CHB.filter(x=>chOwn(x.k)).length;
+  $('app').innerHTML=`<div class="view-head"><div><h1>Tes <em>compagnons</em></h1><p>Ton compagnon actif gagne de l'XP à chaque booster, match et quête, et t'offre son bonus. Réunis des exemplaires dans les œufs pour le faire évoluer ★2 puis ★3 : ça relève son niveau maximum et débloque ses talents et ses skins. Chaque tranche de 3 étoiles dans ta collection donne +1 énergie max.</p></div><span class="pill">${owned}/${CHB.length} chibis · ${totStars()} ★</span></div>
+  <section class="chhero panel" style="--hc:${R.c}">
+    <div class="chart"><img src="${chImg(a,o.sk||0)}" alt="${esc(c.n)}"><span class="chrar">${R.k}</span><span class="chstars">${[1,2,3].map(i=>`<i class="${i<=s?'on':''}">★</i>`).join('')}</span></div>
+    <div class="chinfo">
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="mute small">${b.ic} Compagnon ${b.n}</span><h2>${esc(c.s[o.sk||0][0])}</h2></div><span class="lvl">Niv. <b>${L.l}</b><small>/${L.cap}</small></span></div>
+      <div class="bar xpbar"><i style="width:${L.need?L.xp/L.need*100:100}%"></i></div><p class="small mute">${L.need?`${fmt(L.xp)} / ${fmt(L.need)} XP`:s<3?`Niveau max pour ★${s}. Fais-le évoluer pour continuer.`:'Niveau maximum atteint !'}</p>
+      <p class="chbonus"><b>${b.d(bval(a))}</b></p>
+      <div class="talents">${b.t.map((t,i)=>`<div class="tal ${s>=i+2?'on':''}"><span>★${i+2}</span>${esc(t)}</div>`).join('')}</div>
+      <div class="row chact">
+        <button class="ghost" id="treat" ${!L.need||st.ess<tc?'disabled':''}>🍬 Friandise +150 XP · <span class="ess"></span> ${fmt(tc)}</button>
+        ${s<3?`<button class="${canStar(a)?'gold':'ghost'}" id="starup" ${canStar(a)?'':'disabled'}>Évoluer ★${s+1} · ${Math.min(o.n,STARC[s])}/${STARC[s]} exemplaires · <span class="ess"></span> ${fmt(STARE[s])}</button>`:'<span class="pill" style="color:var(--gold2)">★★★ Évolution maximale</span>'}
+      </div>
+      <div class="skins chskins">${c.s.map((x,i)=>{const ok=skinOk(a,i);return `<button class="chskin ${i===(o.sk||0)?'sel':''}" data-sk="${i}" ${ok?'':'disabled'} title="${esc(x[0])}"><img src="${chImg(a,i)}" alt="" loading="lazy"><span>${ok?esc(x[0].replace(c.n,'').trim()||'Classique'):'🔒 '+skinReq(i)}</span></button>`}).join('')}</div>
+    </div>
+  </section>
+  <div class="chgrid2">
+    <section class="panel"><h3>Œufs</h3><p class="small mute">Chaque œuf contient un chibi au hasard. Un doublon compte comme exemplaire pour l'évolution. Légendaire garantie au plus tard au 10ᵉ Œuf de Runeterra (${10-(S.egp||0)} restants).</p>
+      <div class="eggs">
+        ${S.eggs?`<button class="eggbtn free" data-egg="r" data-free="1"><span class="egg3d" style="--ec:${EGG.r.c}"></span><b>Œuf gratuit ×${S.eggs}</b><small>Œuf de Runeterra</small></button>`:''}
+        ${Object.entries(EGG).map(([k,E])=>`<button class="eggbtn" data-egg="${k}" ${st.ess<E.cost?'disabled':''}><span class="egg3d" style="--ec:${E.c}"></span><b>${E.n}</b><small><span class="ess"></span> ${fmt(E.cost)}</small><small class="mute">${E.w.map((w,i)=>w?`${CRAR[i].k} ${w} %`:'').filter(Boolean).join(' · ')}</small></button>`).join('')}
+      </div></section>
+    <section class="panel"><h3>Quête de compagnon</h3>${cq.done?'<p><b>✔ Toutes les quêtes sont terminées !</b></p>':`<p class="small mute">Quête ${cq.i+1}/${CQ.length}${cq.locked?` · 🔒 compagnon actif niveau ${cq.q.lv}`:''}</p><b>${esc(cq.q.txt)}</b><div class="row" style="margin-top:8px"><div class="bar" style="flex:1"><i style="width:${cq.p/cq.q.n*100}%;background:linear-gradient(90deg,#f0d58c,#c89b3c)"></i></div><span class="small">${cq.p}/${cq.q.n}</span>${cq.ok?'<button class="gold claim" id="cqc">Réclamer</button>':''}</div><p class="small mute" style="margin-top:6px">Récompense : 150 XP · 200 Essence${cq.q.egg?' · <b>1 œuf</b>':''}</p>`}</section>
+  </div>
+  <div class="row" style="justify-content:space-between;margin:26px 0 10px"><h2 style="margin:0">Collection de chibis</h2><div class="tabs" id="chf">${[['all','Tous'],...Object.entries(CBT).map(([k,v])=>[k,v.ic+' '+v.n])].map(([k,n])=>`<button class="ghost ${flt===k?'on':''}" data-f="${k}">${n}</button>`).join('')}</div></div>
+  <div class="chcoll">${CHB.filter(x=>flt==='all'||x.b===flt).sort((x,y)=>(!!chOwn(y.k))-(!!chOwn(x.k))||y.r-x.r||x.n.localeCompare(y.n,'fr')).map(x=>{const ow=chOwn(x.k);return `<button class="chtile ${ow?'':'no'} ${x.k===a?'act':''}" data-ch="${x.k}" style="--hc:${CRAR[x.r].c}"><img src="${chImg(x.k,ow?ow.sk||0:0)}" alt="" loading="lazy"><span class="cht"><b>${ow?esc(x.n):'???'}</b><small>${ow?`${'★'.repeat(starOf(x.k))} · Niv. ${chLevel(x.k).l}`:CRAR[x.r].k} · ${CBT[x.b].ic}</small></span>${ow&&canStar(x.k)?'<i class="newdot"></i>':''}</button>`}).join('')}</div>`;
+  const ap=$('app');
+  ap.querySelector('.chskins').onclick=e=>{const t=e.target.closest('[data-sk]');if(t&&!t.disabled){o.sk=+t.dataset.sk;save();sfx('click');rerender()}};
+  $('treat').onclick=()=>{const k=treatCost();if(st.ess<k||!chLevel(a).need)return;st.ess-=k;const d=today();if(S.tr.d!==d)S.tr={d,n:0};S.tr.n++;addXP(150,a);save();sfx('r2');const r=$('treat').getBoundingClientRect();burst(r.left+r.width/2,r.top,'#ff9ee8',20,90);rerender()};
+  if($('starup'))$('starup').onclick=()=>{if(!canStar(a))return;const s0=starOf(a);st.ess-=STARE[s0];o.st=s0+1;save();sfx('r5');haptic([40,40,120]);const r=ap.querySelector('.chart').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,'#f0d58c',80,240);confetti('#f0d58c',70);toast(`${c.n} évolue ★${s0+1} ! Niveau max ${CAP[s0]} · nouveau talent.`);rerender()};
+  ap.querySelector('.eggs').onclick=e=>{const t=e.target.closest('[data-egg]');if(t&&!t.disabled)hatch(t.dataset.egg,!!t.dataset.free)};
+  if($('cqc'))$('cqc').onclick=()=>{cqClaim();sfx('r3');toast('Quête terminée !');rerender()};
+  $('chf').onclick=e=>{const t=e.target.closest('[data-f]');if(t){S.flt=t.dataset.f;rerender()}};
+  ap.querySelector('.chcoll').onclick=e=>{const t=e.target.closest('[data-ch]');if(!t)return;const k=t.dataset.ch;if(chOwn(k)){S.act=k;save();sfx('level');rerender();window.scrollTo({top:0,behavior:'smooth'})}else toast(`${CHK[k].n} : à trouver dans les œufs (${CRAR[CHK[k].r].k}).`)};
 };
 
 /* ================= MISSIONS ================= */
@@ -828,7 +908,7 @@ VIEWS.partenaire=()=>{
 const ownT=t=>{let n=0;for(const c of CARDS)if(c.t===t&&owned(c))n++;return n};
 const linesDone=()=>Object.keys(BYLINE).filter(k=>BYLINE[k].length>=3&&BYLINE[k].every(owned)).length;
 const regAt=p=>BYREG.filter(L=>L.length&&L.filter(owned).length/L.length*100>=p).length;
-const maxLv=()=>Math.max(0,...Object.keys(st.partner.un||{}).map(lvOf));
+const maxLv=()=>Math.max(0,...Object.keys(chState().own).map(k=>chLevel(k).l));const maxSt=()=>Math.max(0,...Object.keys(chState().own).map(starOf));
 const A=(id,cat,ic,n,d,g,r)=>({id,cat,ic,n,d,g,r});
 const ACH=[
   A('b1','Boosters','✦','Premier déchirage','Ouvre ton premier booster',()=>[st.stats.open,1],100),
@@ -843,6 +923,9 @@ const ACH=[
   A('c250','Collection','❖','Archiviste','Possède 250 cartes différentes',()=>[cntTotal(),250],800),
   A('c500','Collection','❖','Conservateur','Possède 500 cartes différentes',()=>[cntTotal(),500],1500),
   A('c1000','Collection','❖','Musée de Runeterra','Possède 1 000 cartes différentes',()=>[cntTotal(),1000],3000),
+  A('m5','Collection','❖','Spécialiste','Atteins la maîtrise 5 sur un champion',()=>[Math.max(0,...CH.map((_,i)=>mastery(i).l)),5],500),
+  A('m7','Collection','❖','Maître absolu','Atteins la maîtrise 7 (tous ses skins) sur un champion',()=>[CH.filter((_,i)=>mastery(i).l>=7).length,1],1500),
+  A('m7x10','Collection','❖','Panthéon','Maîtrise 7 sur 10 champions',()=>[CH.filter((_,i)=>mastery(i).l>=7).length,10],6000),
   A('call','Collection','❖','Collectionneur absolu','Possède les 2 144 cartes',()=>[cntTotal(),CARDS.length],20000),
   A('r4','Raretés','◆','Légendaire !','Possède une carte Légendaire',()=>[cntTier(4),1],200),
   A('r5','Raretés','◆','Mythe vivant','Possède une carte Mythique ou mieux',()=>[cntTier(5),1],400),
@@ -870,9 +953,13 @@ const ACH=[
   A('dr','Arène','⚔','Chasseur de dragons','Remporte 10 dragons',()=>[st.stats.drake,10],300),
   A('d1','Duels','⚑','Défi relevé','Gagne un duel contre un autre joueur',()=>[st.stats.duelw,1],300),
   A('d10','Duels','⚑','Terreur du classement','Gagne 10 duels',()=>[st.stats.duelw,10],1000),
-  A('p3','Partenaires','♥','Toute la bande','Débloque les 3 partenaires',()=>[Object.keys(st.partner.un||{}).length,3],500),
-  A('pl10','Partenaires','♥','Meilleurs amis','Monte un partenaire au niveau 10',()=>[maxLv(),10],600),
-  A('pl20','Partenaires','♥','Âme sœur','Monte un partenaire au niveau 20',()=>[maxLv(),20],2000),
+  A('p3','Compagnons','♥','Petite bande','Réunis 5 chibis différents',()=>[Object.keys(chState().own).length,5],500),
+  A('p15','Compagnons','♥','Ménagerie','Réunis 15 chibis différents',()=>[Object.keys(chState().own).length,15],1500),
+  A('pall','Compagnons','♥','Tous les chibis !','Réunis les 47 chibis',()=>[Object.keys(chState().own).length,CHB.length],10000),
+  A('ps2','Compagnons','♥','Évolution','Fais évoluer un chibi ★2',()=>[maxSt(),2],600),
+  A('ps3','Compagnons','♥','Forme ultime','Fais évoluer un chibi ★3',()=>[maxSt(),3],3000),
+  A('pl10','Compagnons','♥','Meilleurs amis','Monte un chibi au niveau 10',()=>[maxLv(),10],600),
+  A('pl20','Compagnons','♥','Âme sœur','Monte un chibi au niveau 20',()=>[maxLv(),20],2000),
   A('k1','Divers','✚','Artisan','Fabrique une carte',()=>[st.stats.craft,1],100),
   A('k10','Divers','✚','Forgeron','Fabrique 10 cartes',()=>[st.stats.craft,10],400),
   A('q10','Divers','✚','Œil de lynx','Devine 10 champions',()=>[st.stats.guess,10],200),
@@ -917,6 +1004,112 @@ VIEWS.missions=()=>{
   };
 };
 
+
+/* ================= MARCHÉ & ÉCHANGES ================= */
+const MK={tab:'buy',q:'',r:-1,miss:0,list:null,mine:null,trades:null,busy:false};
+const myPseudo=()=>st.pseudo||(USER&&pseudoOf(USER))||'Invocateur';
+const priceHint=c=>Math.max(10,Math.round(RAR[c.t].craft*.6/10)*10);
+const errMsg=e=>{const m=(e&&e.message)||String(e);return /indisponible|introuvable|limite|connexion|toi-même/.test(m)?m.replace(/^.*?:\s*/,''):'Le serveur ne répond pas, réessaie.'};
+function ownDec(id){st.own[id]=(st.own[id]||0)-1;if(st.own[id]<=0){delete st.own[id];st.team=st.team.map(x=>x===id?0:x);st.vitrine=(st.vitrine||[]).filter(x=>x!==id)}}
+function ownInc(id){if(!BYID[id])return;const isNew=!owned(BYID[id]);st.own[id]=(st.own[id]||0)+1;if(isNew){st.stats.news++;bump('new')}}
+let MKT=null;
+async function mkCollect(){
+  if(!SB||!USER)return;
+  try{
+    const a=await SB.rpc('market_collect');if(!a.error)for(const r of a.data||[]){st.ess+=r.price;st.stats.sold=(st.stats.sold||0)+1;toast(`${r.buyer_pseudo||'Un joueur'} a acheté ${BYID[r.card]?BYID[r.card].name:'ta carte'} : +${fmt(r.price)} Essence`)}
+    const b=await SB.rpc('trade_collect');if(!b.error)for(const r of b.data||[]){const g=BYID[r.give],w=BYID[r.want];if(r.status==='accepted'){ownInc(r.want);st.stats.trades=(st.stats.trades||0)+1;toast(`Échange accepté par ${r.to_pseudo} : tu reçois ${w?w.name:'une carte'} !`);sfx('r3')}else{ownInc(r.give);toast(`${r.to_pseudo} a refusé ton échange : ${g?g.name:'ta carte'} te revient.`)}}
+    if((a.data||[]).length||(b.data||[]).length){save();hud();if(view==='marche')mkLoad(true)}
+    const t=await SB.from('trades').select('id').eq('to_uid',USER.id).eq('status','pending');MK.inc=(t.data||[]).length;const d=$('kDot');if(d)d.classList.toggle('on',MK.inc>0);
+  }catch(e){}
+}
+function mkStart(){clearInterval(MKT);if(SB&&USER){mkCollect();MKT=setInterval(mkCollect,60e3)}}
+async function mkLoad(force){
+  if(!SB||!USER)return;if(MK.busy&&!force)return;MK.busy=true;
+  try{
+    const [l,m,t]=await Promise.all([
+      SB.from('market').select('id,seller,seller_pseudo,card,price,created_at').eq('status','open').order('created_at',{ascending:false}).limit(300),
+      SB.from('market').select('id,card,price,status,buyer_pseudo,created_at,sold_at').eq('seller',USER.id).order('created_at',{ascending:false}).limit(40),
+      SB.from('trades').select('*').or(`from_uid.eq.${USER.id},to_uid.eq.${USER.id}`).order('created_at',{ascending:false}).limit(60)]);
+    MK.list=(l.data||[]).filter(x=>BYID[x.card]);MK.mine=(m.data||[]).filter(x=>BYID[x.card]);MK.trades=(t.data||[]).filter(x=>BYID[x.give]&&BYID[x.want]);MK.err=l.error||m.error||t.error;
+  }catch(e){MK.err=e}
+  MK.busy=false;if(view==='marche')mkRender();
+}
+const mkMini=(c,extra='')=>`<div class="mkcard" data-card="${c.id}">${cardHTML(c,{cls:'nozoom'})}${extra}</div>`;
+VIEWS.marche=()=>{
+  if(!SB){$('app').innerHTML='<div class="view-head"><div><h1>Le <em>marché</em></h1><p>Le marché n\'est pas disponible ici.</p></div></div>';return}
+  if(!USER){$('app').innerHTML=`<div class="view-head"><div><h1>Le <em>marché</em></h1><p>Achète, vends et échange des cartes avec les autres invocateurs. Il faut un compte pour que les échanges soient sûrs et sauvegardés.</p></div></div><button class="gold big" id="mkLog">Se connecter / créer un compte</button>`;$('mkLog').onclick=()=>account();return}
+  mkRender();if(!MK.list)mkLoad();
+};
+function mkRender(){
+  const me=USER.id,ps=myPseudo(),inc=(MK.trades||[]).filter(t=>t.to_uid===me&&t.status==='pending'),sent=(MK.trades||[]).filter(t=>t.from_uid===me&&t.status==='pending'),hist=(MK.trades||[]).filter(t=>t.status!=='pending').slice(0,12);
+  const q=MK.q.trim().toLowerCase();
+  const list=(MK.list||[]).filter(x=>x.seller!==me).map(x=>({...x,c:BYID[x.card]})).filter(x=>(MK.r<0||x.c.t===MK.r)&&(!q||x.c.name.toLowerCase().includes(q)||champ(x.c).name.toLowerCase().includes(q))&&(!MK.miss||!owned(x.c)));
+  const mine=(MK.mine||[]).filter(x=>x.status==='open'),sold=(MK.mine||[]).filter(x=>x.status==='sold').slice(0,10);
+  $('app').innerHTML=`<div class="view-head"><div><h1>Le <em>marché</em></h1><p>Vends tes doublons, achète les cartes qui te manquent et propose des échanges à tes amis. Pour vendre ou échanger, ouvre une carte de ta collection.</p></div><button class="ghost" id="mkR">↻ Actualiser</button></div>
+  <div class="tabs mktabs" id="mkt">${[['buy','Acheter'],['mine',`Mes ventes${mine.length?` (${mine.length})`:''}`],['tr',`Échanges${inc.length?` <i class="newdot"></i> ${inc.length}`:''}`]].map(([k,n])=>`<button class="ghost ${MK.tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>
+  ${MK.err?`<p class="small" style="color:var(--red)">Le marché n'a pas pu se charger. Réessaie dans un instant.</p>`:''}
+  ${!MK.list?'<p class="mute">Chargement du marché…</p>':MK.tab==='buy'?`
+   <div class="mkf"><input id="mkq" type="search" placeholder="Chercher un skin ou un champion…" value="${esc(MK.q)}"><select id="mkr"><option value="-1">Toutes raretés</option>${RAR.map((r,i)=>`<option value="${i}" ${MK.r===i?'selected':''}>${r.k}</option>`).join('')}</select><label class="small"><input type="checkbox" id="mkm" ${MK.miss?'checked':''}> Seulement celles qui me manquent</label></div>
+   <div class="mkgrid">${list.length?list.map(x=>mkMini(x.c,`<div class="mkp"><span><span class="ess"></span> <b>${fmt(x.price)}</b></span><small>par ${esc(x.seller_pseudo)}</small>${owned(x.c)?'':'<span class="new">MANQUANTE</span>'}<button class="gold" data-buy="${x.id}" ${st.ess<x.price?'disabled':''}>Acheter</button></div>`)).join(''):'<p class="mute">Aucune annonce pour le moment. Sois le premier à vendre un doublon !</p>'}</div>`
+  :MK.tab==='mine'?`
+   <h3>En vente <span class="mute small">${mine.length}/8</span></h3><div class="mkgrid">${mine.length?mine.map(x=>mkMini(BYID[x.card],`<div class="mkp"><span><span class="ess"></span> <b>${fmt(x.price)}</b></span><button class="ghost" data-cancel="${x.id}">Retirer</button></div>`)).join(''):'<p class="mute">Rien en vente. Ouvre une carte de ta collection et clique sur « Vendre au marché ».</p>'}</div>
+   ${sold.length?`<h3 style="margin-top:22px">Ventes récentes</h3><div class="mkhist">${sold.map(x=>`<div><b>${esc(BYID[x.card].name)}</b> vendue à ${esc(x.buyer_pseudo||'?')} · <span class="ess"></span> ${fmt(x.price)}</div>`).join('')}</div>`:''}`
+  :`
+   <h3>Propositions reçues</h3>${inc.length?`<div class="trlist">${inc.map(t=>trHTML(t,'in')).join('')}</div>`:'<p class="mute small">Aucune proposition reçue.</p>'}
+   <h3 style="margin-top:22px">Mes propositions</h3>${sent.length?`<div class="trlist">${sent.map(t=>trHTML(t,'out')).join('')}</div>`:'<p class="mute small">Aucune proposition en cours. Ouvre une carte de ta collection et clique sur « Proposer un échange ».</p>'}
+   ${hist.length?`<h3 style="margin-top:22px">Historique</h3><div class="mkhist">${hist.map(t=>`<div>${t.from_uid===me?`À ${esc(t.to_pseudo)}`:`De ${esc(t.from_pseudo)}`} : ${esc(BYID[t.give].name)} ⇄ ${esc(BYID[t.want].name)} · <b>${{accepted:'accepté',declined:'refusé',cancelled:'annulé'}[t.status]}</b></div>`).join('')}</div>`:''}`}`;
+  const ap=$('app');
+  $('mkR').onclick=()=>{MK.list=null;mkRender();mkCollect();mkLoad(true)};
+  $('mkt').onclick=e=>{const b=e.target.closest('[data-t]');if(b){MK.tab=b.dataset.t;mkRender()}};
+  if($('mkq')){$('mkq').oninput=e=>{MK.q=e.target.value;clearTimeout(MK.qt);MK.qt=setTimeout(()=>{mkRender();const i=$('mkq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)};$('mkr').onchange=e=>{MK.r=+e.target.value;mkRender()};$('mkm').onchange=e=>{MK.miss=e.target.checked?1:0;mkRender()}}
+  ap.onclick=async e=>{
+    if(view!=='marche')return;
+    const by=e.target.closest('[data-buy]'),ca=e.target.closest('[data-cancel]'),ac=e.target.closest('[data-acc]'),de=e.target.closest('[data-dec]'),tc=e.target.closest('[data-tcan]'),cd=e.target.closest('.mkcard[data-card]');
+    if(by&&!by.disabled){const x=MK.list.find(l=>l.id==by.dataset.buy);if(!x||st.ess<x.price)return;by.disabled=true;const {data,error}=await SB.rpc('market_buy',{p_id:x.id,p_pseudo:myPseudo()});
+      if(error||!data||!data.length){toast(errMsg(error||'indisponible'));MK.list=MK.list.filter(l=>l.id!==x.id);mkRender();return}
+      st.ess-=x.price;ownInc(x.card);st.stats.bought=(st.stats.bought||0)+1;save();hud();sfx(rs(BYID[x.card].t));const r=by.getBoundingClientRect();burst(r.left+r.width/2,r.top,RAR[BYID[x.card].t].c,40,160);toast(`${BYID[x.card].name} achetée !`);MK.list=MK.list.filter(l=>l.id!==x.id);mkRender();return}
+    if(ca){ca.disabled=true;const {data,error}=await SB.rpc('market_cancel',{p_id:+ca.dataset.cancel});if(error){toast(errMsg(error));mkLoad(true);return}ownInc(data);save();toast('Annonce retirée, la carte revient dans ta collection.');mkLoad(true);return}
+    if(ac){const t=MK.trades.find(x=>x.id==ac.dataset.acc);if(!t)return;if(!owned(BYID[t.want])){toast(`Tu n'as plus ${BYID[t.want].name}.`);return}
+      if(owned(BYID[t.want])===1&&!ac.dataset.sure){ac.dataset.sure=1;ac.textContent='Confirmer (dernier exemplaire)';return}
+      ac.disabled=true;const {error}=await SB.rpc('trade_answer',{p_id:t.id,p_ok:true});if(error){toast(errMsg(error));mkLoad(true);return}
+      ownDec(t.want);ownInc(t.give);st.stats.trades=(st.stats.trades||0)+1;save();sfx(rs(BYID[t.give].t));confetti(RAR[BYID[t.give].t].c,50);toast(`Échange réussi : tu reçois ${BYID[t.give].name} !`);mkLoad(true);mkCollect();return}
+    if(de){de.disabled=true;const {error}=await SB.rpc('trade_answer',{p_id:+de.dataset.dec,p_ok:false});if(error)toast(errMsg(error));else toast('Proposition refusée.');mkLoad(true);mkCollect();return}
+    if(tc){tc.disabled=true;const {data,error}=await SB.rpc('trade_cancel',{p_id:+tc.dataset.tcan});if(error){toast(errMsg(error));mkLoad(true);return}ownInc(data);save();toast('Proposition annulée, ta carte te revient.');mkLoad(true);return}
+    if(cd&&!e.target.closest('button'))showCard(+cd.dataset.card);
+  };
+}
+function trHTML(t,dir){
+  const g=BYID[t.give],w=BYID[t.want],ok=owned(w);
+  return `<div class="tr"><div class="trside"><small>${dir==='in'?`${esc(t.from_pseudo)} te donne`:'Tu donnes'}</small>${mkMini(g)}</div><div class="trx">⇄</div><div class="trside"><small>${dir==='in'?'contre ta carte':`contre la carte de ${esc(t.to_pseudo)}`}</small>${mkMini(w)}</div>
+  <div class="tract">${dir==='in'?`${ok?`<button class="gold" data-acc="${t.id}">Accepter</button>`:'<span class="small" style="color:var(--red)">Tu ne possèdes pas cette carte</span>'}<button class="ghost" data-dec="${t.id}">Refuser</button>`:`<span class="small mute">En attente…</span><button class="ghost" data-tcan="${t.id}">Annuler</button>`}</div></div>`;
+}
+function sellDialog(c){
+  if(!SB||!USER){toast('Connecte-toi pour vendre au marché.');account();return}
+  const n=owned(c),hint=priceHint(c);
+  openModal(`<div class="mkdlg"><h2>Vendre au marché</h2><div class="mkdrow">${mkMini(c)}<div><p><b>${esc(c.name)}</b> · ${RAR[c.t].k}</p><p class="small mute">Tu en possèdes ${n}. ${n===1?'<b style="color:var(--red)">C\'est ton seul exemplaire</b> : il quittera ta collection.':'Un exemplaire sera mis en vente.'}</p>
+   <label class="small">Prix en Essence bleue<input id="mkpr" type="number" min="10" max="1000000" step="10" value="${hint}"></label><p class="small mute">Prix conseillé : ${fmt(hint)} (fabrication : ${fmt(RAR[c.t].craft)}). Tu reçois l'Essence dès qu'un joueur achète, même si tu es hors ligne. Tu peux retirer l'annonce tant qu'elle n'est pas vendue.</p>
+   <div class="row"><button class="gold" id="mkgo">Mettre en vente</button><button class="ghost" id="mkno">Annuler</button></div><p class="small" id="mkerr" style="color:var(--red)"></p></div></div></div>`);
+  $('mkno').onclick=()=>showCard(c.id);
+  $('mkgo').onclick=async()=>{const p=Math.round(+$('mkpr').value);if(!(p>=10&&p<=1e6)){$('mkerr').textContent='Prix entre 10 et 1 000 000.';return}if(!owned(c))return;$('mkgo').disabled=true;
+    const {error}=await SB.rpc('market_list',{p_card:c.id,p_price:p,p_pseudo:myPseudo()});if(error){$('mkerr').textContent=errMsg(error);$('mkgo').disabled=false;return}
+    ownDec(c.id);save();closeModal();rerender();sfx('r2');toast(`${c.name} est en vente pour ${fmt(p)} Essence.`);MK.mine=null;mkLoad(true)};
+}
+function tradeDialog(c){
+  if(!SB||!USER){toast('Connecte-toi pour échanger.');account();return}
+  const players=(BOARD||[]).map(r=>r.pseudo).filter(p=>p&&p!==myPseudo());
+  openModal(`<div class="mkdlg"><h2>Proposer un échange</h2><div class="mkdrow">${mkMini(c)}<div style="flex:1;min-width:0"><p>Tu proposes <b>${esc(c.name)}</b>${owned(c)===1?' <span class="small" style="color:var(--red)">(ton seul exemplaire)</span>':''}.</p>
+   <label class="small">Avec quel joueur ?<input id="trto" list="trpl" placeholder="Pseudo exact" autocomplete="off"></label><datalist id="trpl">${players.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+   <label class="small">Quelle carte veux-tu en retour ?<input id="trq" type="search" placeholder="Nom du skin…" autocomplete="off"></label><div class="trres" id="trres"></div>
+   <div id="trpick" class="small mute">Aucune carte choisie.</div>
+   <div class="row"><button class="gold" id="trgo" disabled>Envoyer la proposition</button><button class="ghost" id="trno">Annuler</button></div><p class="small" id="trerr" style="color:var(--red)"></p></div></div></div>`);
+  let want=null;
+  $('trno').onclick=()=>showCard(c.id);
+  $('trq').oninput=e=>{const q=e.target.value.trim().toLowerCase();const r=q.length<2?[]:CARDS.filter(x=>x.id!==c.id&&(x.name.toLowerCase().includes(q)||champ(x).name.toLowerCase().includes(q))).slice(0,8);$('trres').innerHTML=r.map(x=>`<button class="tropt" data-w="${x.id}"><img src="${square(champ(x).dd)}" alt="">${esc(x.name)} <small style="color:${RAR[x.t].c}">${RAR[x.t].k}</small></button>`).join('')};
+  $('trres').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;want=BYID[+b.dataset.w];$('trpick').innerHTML=`En échange de : <b style="color:${RAR[want.t].c}">${esc(want.name)}</b> (${RAR[want.t].k})`;$('trres').innerHTML='';$('trgo').disabled=false};
+  $('trgo').onclick=async()=>{const to=$('trto').value.trim();if(!to){$('trerr').textContent='Indique le pseudo du joueur.';return}if(!want||!owned(c))return;$('trgo').disabled=true;
+    const {error}=await SB.rpc('trade_propose',{p_to:to,p_give:c.id,p_want:want.id,p_pseudo:myPseudo()});if(error){$('trerr').textContent=errMsg(error);$('trgo').disabled=false;return}
+    ownDec(c.id);save();closeModal();rerender();sfx('r2');toast(`Proposition envoyée à ${to}. Ta carte est réservée en attendant sa réponse.`);MK.trades=null;mkLoad(true)};
+}
 
 /* ================= APPLI INSTALLABLE ================= */
 let DEFER=null;
@@ -1062,7 +1255,7 @@ function newPassword(){
   openModal(`<div class="acct"><h2>Nouveau mot de passe</h2><form id="np" class="acct"><label>Nouveau mot de passe<input id="nw" type="password" autocomplete="new-password" minlength="6" required></label><div class="err" id="ne"></div><button class="gold big" type="submit">Enregistrer</button></form></div>`);
   $('np').onsubmit=async e=>{e.preventDefault();const {error}=await SB.auth.updateUser({password:$('nw').value});if(error){$('ne').textContent='Erreur : '+error.message;return}closeModal();toast('Mot de passe changé !')};
 }
-if(SB){SB.auth.onAuthStateChange((ev,session)=>{AUTH_READY=true;if(session&&session.user&&$('gate')&&!$('gate').hidden)setTimeout(hideGate,50);if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,600);const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)PULL=new Promise(r=>setTimeout(()=>pullCloud().catch(console.error).finally(r),0));if(!u)setSync('off')})}
+if(SB){SB.auth.onAuthStateChange((ev,session)=>{AUTH_READY=true;if(session&&session.user&&$('gate')&&!$('gate').hidden)setTimeout(hideGate,50);if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,600);const u=session&&session.user||null;const was=USER&&USER.id;USER=u;acctHud();if(u&&was!==u.id)PULL=new Promise(r=>setTimeout(()=>pullCloud().catch(console.error).finally(()=>{r();setTimeout(mkStart,1500)}),0));if(!u){setSync('off');clearInterval(MKT);MK.list=MK.mine=MK.trades=null}})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&USER&&SYNC==='busy')pushCloud()});
 {const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1)),ed=q.get('error_description');if(ed){const m=decodeURIComponent(ed.replace(/\+/g,' '));setTimeout(()=>toast(/already|linked|exists/i.test(m)?"Ce compte Discord est déjà rattaché à un autre compte HexPocket.":'Connexion : '+m),1200);history.replaceState(null,'',location.pathname+'#boosters')}}
 if(SB)SB.auth.onAuthStateChange(ev=>{if(ev==='USER_UPDATED'&&USER)toast('Compte mis à jour !')});
@@ -1082,19 +1275,20 @@ function showGate(){
     <section class="ghero">
       <div class="glogo">Hex<b>Pocket</b></div>
       <h1>Collectionne <em>tout</em> Runeterra.</h1>
-      <p class="glead">Ouvre des boosters, révèle les skins les plus rares de League of Legends et grimpe de Fer à Challenger dans l'Arène.</p>
+      <p class="glead">Ouvre des boosters, révèle les skins les plus rares de League of Legends, échange avec tes amis au marché, élève tes chibis et grimpe de Fer à Challenger dans l'Arène.</p>
       <div class="gfan nozoom">${show.map((c,i)=>`<div class="gf gf${i}">${cardHTML(c,{eager:1,live:1})}</div>`).join('')}</div>
       <ul class="gfeat">
         <li><b>${total}</b><span>cartes à collectionner</span></li>
         <li><b>13</b><span>régions de Runeterra</span></li>
         <li><b>9</b><span>raretés, de Classique à Transcendant</span></li>
+        <li><b>${CHB.length}</b><span>chibis à faire éclore et évoluer</span></li>
         <li><b>31</b><span>rangs dans l'Arène</span></li>
       </ul>
     </section>
     <section class="gpanel"><div class="gpin">
       <span class="fstage">Saison 1 · Accès anticipé</span>
       <h2>Rejoins la Faille</h2>
-      <p class="small mute">Ton compte garde ta collection, ton rang et tes partenaires sur tous tes appareils.</p>
+      <p class="small mute">Ton compte garde ta collection, ton rang et tes chibis sur tous tes appareils, et ouvre le marché et les échanges.</p>
       <div id="gauth"></div>
       <button class="glink" id="gguest">Essayer sans compte <span>(progression sur cet appareil uniquement)</span></button>
     </div></section>
@@ -1113,6 +1307,7 @@ function hideGate(quiet){
 }
 let STARTED=false;
 function afterGate(){if(STARTED)return;STARTED=true;Promise.resolve(USER&&PULL).then(()=>{rerender();checkUnlocks();if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
+if(location.hostname==='localhost')window.__hx={get st(){return st},get BYID(){return BYID},get CARDS(){return CARDS},get REV(){return REV},get MATCH(){return MATCH},get f(){return {maxE,essFor,pityN,maxT,eReg,chB}}};
 function startApp(){
   let tries=0;const go2=()=>{if(SB&&!AUTH_READY&&tries++<30){setTimeout(go2,100);return}
     if(SB&&!USER&&!st.guest)showGate();else hideGate(true)};go2();
@@ -1170,7 +1365,8 @@ fetch('data.json?v='+VER,{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   CARDS.forEach(c=>BYID[c.id]=c);
   BYREG=REG.map((_,i)=>CARDS.filter(c=>CH[c.ch].r===i));
   CARDS.forEach(c=>c.lines.forEach(l=>(BYLINE[l]=BYLINE[l]||[]).push(c)));
-  for(const k in st.partner.un)pqInit(k);
+  CARDS.forEach(c=>(BYCH[c.ch]=BYCH[c.ch]||[]).push(c));
+  chInit();
   dailyState();
   go(location.hash.slice(1)||'boosters');
   startApp();
