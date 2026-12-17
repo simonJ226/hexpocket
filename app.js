@@ -223,9 +223,14 @@ function useEnergy(){if(st.bonus>0)st.bonus--;else{if(st.en>=maxE())st.enT=Date.
 /* ================= RANG ================= */
 const tierOf=s=>s<28?Math.floor(s/4):s-21;
 const rankLabel=s=>s<28?`${TIERS[tierOf(s)].n} ${DIV[s%4]}`:TIERS[tierOf(s)].n;
-const needLP=s=>s<28?100:s<30?200:Infinity;
+const needLP=s=>s<28?100:s===28?200:s===29?500:Infinity;
+const APX=[0,200,500];
 let eid=0;
-function emblem(ti){
+const RKK=['iron','bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','challenger'];
+const RKB='https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/';
+function emblem(ti,big){const k=RKK[ti],src=big?`${RKB}ranked-emblem/emblem-${k}.png`:`${RKB}ranked-mini-crests/${k}.svg`;
+  return `<span class="${big?'rkb':'rkm'} rk-${k}"><img src="${src}" alt="${TIERS[ti].n}" loading="lazy" onerror="this.nextElementSibling.hidden=false;this.remove()"><span class="rkf" hidden>${emblemSvg(ti)}</span></span>`}
+function emblemSvg(ti){
   const T=TIERS[ti],id='em'+(++eid);
   const wings=Math.min(ti,6);let w='';
   for(let i=0;i<wings;i++){const y=34+i*7,x=8-i*1.2;w+=`<path d="M26 ${y} L${x} ${y-10+i} L28 ${y+8}Z" fill="url(#${id})" opacity=".85"/><path d="M74 ${y} L${100-x} ${y-10+i} L72 ${y+8}Z" fill="url(#${id})" opacity=".85"/>`}
@@ -271,14 +276,14 @@ function unclaimed(){const ti=tierOf(st.rank.s);let n=0;for(let t=0;t<=ti;t++)MI
 
 /* ================= CARTES ================= */
 function cardHTML(c,o={}){
-  const n=owned(c),ghost=o.ghost&&!n,ch=champ(c),r=region(c);
-  return `<div class="card t${c.t}${ghost?' ghost':''}${o.live?' live':''}${o.cls?' '+o.cls:''}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}, ${RAR[c.t].k}">
+  const n=owned(c),ghost=o.ghost&&!n,ch=champ(c),r=region(c),bd=n&&!o.nobd?bdOf(c.id):-1;
+  return `<div class="card t${c.t}${ghost?' ghost':''}${bd>=0?' bd bd'+bd:''}${o.live?' live':''}${o.cls?' '+o.cls:''}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}, ${RAR[c.t].k}">
   <div class="in"><img class="art" src="${img(c)}" alt="" loading="${o.eager?'eager':'lazy'}" decoding="async" onerror="this.style.opacity=0">
   <div class="foil"></div><div class="glare"></div>
   <span class="pw" data-p="${power(c)}"></span><span class="rc">${ART.crest(r)}</span>
   ${o.qty&&n>1?`<span class="qty">×${n}</span>`:''}
   <div class="plate"><img src="${square(ch.dd)}" alt="" loading="lazy"><div><b>${esc(c.name)}</b><span>${esc(ch.name)} · ${TAGFR[ch.tags[0]]||''}</span></div></div></div>
-  ${gemHTML(c.t,'cg')}</div>`;
+  ${gemHTML(c.t,'cg')}${bd>=0?`<i class="bdr"></i><span class="bdc" title="Contour ${TIERS[bd].n} · ${mxOf(c.id)} exemplaires obtenus">${emblem(bd)}</span>`:''}</div>`;
 }
 function tilt(el){
   if(!el)return;
@@ -426,7 +431,7 @@ function openPacks(n){
   regen();n=Math.min(n,energy());if(n<1){toast("Plus d'énergie ! Elle se recharge toute seule.");return}
   if(REV.opening)return;REV.opening=true;
   const pk=$('pack'),pull=[];
-  const evp=st.evOn&&curEvent()?'ev':st.set;for(let k=0;k<n;k++){useEnergy();if(evp!=='ev'){st.stats.reg=st.stats.reg||{};st.stats.reg[evp]=(st.stats.reg[evp]||0)+1}for(const c of drawPack(evp)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;markGot(c.id);st.ess+=essFor(c,isNew);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id]})}}
+  const evp=st.evOn&&curEvent()?'ev':st.set;for(let k=0;k<n;k++){useEnergy();if(evp!=='ev'){st.stats.reg=st.stats.reg||{};st.stats.reg[evp]=(st.stats.reg[evp]||0)+1}for(const c of drawPack(evp)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;markGot(c.id);const bu=mxUp(c.id);st.ess+=essFor(c,isNew);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id],bu})}}
   st.stats.open+=n;bump('open',n);checkUnlocks();addXP(10*n);save();
   const best=Math.max(...pull.map(p=>p.c.t));
   REV={pull,i:0,multi:n>1,state:'up',best,opening:true};
@@ -483,7 +488,7 @@ function reveal(){
   meta();climax(c);REV.justRevealed=true;setTimeout(()=>REV.justRevealed=false,700);
   const p=$('reveal').querySelector('.pips');if(p)p.outerHTML=pips();
 }
-function meta(){const {c,isNew,n}=REV.pull[REV.i],R=RAR[c.t];$('rmeta').innerHTML=`<span class="badge" style="--bc:${R.c}">${gemHTML(c.t,'s')}${R.k}</span><span>${esc(c.name)}</span>${isNew?'<span class="new stamp">NOUVEAU</span>':`<span class="mute small">doublon ×${n}</span>`}<span class="mute"><span class="ess"></span> +${essFor(c,isNew)}</span>`}
+function meta(){const {c,isNew,n,bu}=REV.pull[REV.i],R=RAR[c.t];if(bu>=0&&!REV.pull[REV.i].bs){REV.pull[REV.i].bs=1;sfx('level');haptic([20,30,40]);toast(`Contour ${TIERS[bu].n} débloqué sur ${c.name} !`)}$('rmeta').innerHTML=`<span class="badge" style="--bc:${R.c}">${gemHTML(c.t,'s')}${R.k}</span><span>${esc(c.name)}</span>${isNew?'<span class="new stamp">NOUVEAU</span>':`<span class="mute small">doublon ×${n}</span>`}${bu>=0?`<span class="bdup bd${bu}">${emblem(bu)} Contour ${TIERS[bu].n} !</span>`:''}<span class="mute"><span class="ess"></span> +${essFor(c,isNew)}</span>`}
 function climax(c){
   const R=RAR[c.t],f=$('flipper');if(!f)return;sfx(rs(c.t));
   if(c.t<3)return;
@@ -525,6 +530,7 @@ function ficheHTML(c){
    ${ch.spells?`<div class="fat">${cost(1)}<b>${esc(ch.spells[0])}</b><span class="dmg">${qd}</span></div>
    <div class="fat">${cost(3)}<b>${esc(ch.spells[3])}</b><span class="dmg">${rd}${c.t>=4?'+':''}</span></div>${c.t>=4?`<p class="fnote">Ultime en Arène : ×${c.t>=5?'2,2':'1,8'} sur sa voie, une fois par match.</p>`:''}`:''}
    ${(()=>{const M=mastery(c.ch);return `<div class="fmast">${mastHTML(M.l)}<span><b>Maîtrise ${M.l}/7</b> · ${M.n}/${M.tot} skins de ${esc(ch.name)}${M.next?` · prochain niveau à ${M.next}`:' · maîtrise complète !'}${M.l>1?` · <span class="gold-t">+${(M.l-1)*3} % en Arène</span>`:''}</span></div>`})()}
+   ${(()=>{const n=mxOf(c.id),b=bdOf(c.id),nx=BDN[b+1];return `<div class="fbd ${b>=0?'bd'+b:''}">${b>=0?emblem(b):'<span class="rkm none">—</span>'}<span><b>Contour ${b>=0?TIERS[b].n:'aucun'}</b> · ${n} exemplaire${n>1?'s':''} obtenu${n>1?'s':''} au total${nx?` · ${TIERS[b+1].n} à ${nx}`:' · contour maximal !'}</span></div>`})()}
    <div class="fwr"><div><small>Faiblesse</small>${esc(TAGFR[WEAK[cl][0]])} ×2</div><div><small>Résistance</small>${esc(TAGFR[WEAK[cl][1]])} −20</div><div><small>Postes</small>${lanesOf(c).map(i=>LANES[i]).join(' · ')}</div></div>
    ${desc?`<p class="flavor">${esc(desc.length>320?desc.slice(0,desc.lastIndexOf(' ',317))+'…':desc)}</p>`:''}
    <div class="ffoot"><span>${gemHTML(c.t,'xs')}${R.k}</span><span>${String(BYREG[champ(c).r].indexOf(c)+1).padStart(3,'0')}/${BYREG[champ(c).r].length}</span>${lines.length?`<span>${esc(lines[0])}</span>`:''}<span>Illus. Riot Games</span></div>
@@ -546,7 +552,7 @@ function revealAll(){
   const best=sorted[0],bc=best.c;
   $('reveal').innerHTML=`<div class="rclip"><div class="rays ${bc.t>=4?'on':''}" style="--rc:${RAR[bc.t].c}"></div></div><div class="count"><span>${pull.length>6?`${pull.length/6} boosters ouverts`:'Ton booster'}</span></div>
   ${bc.t>=4&&pull.length>6?`<div class="mvp"><div class="mvpc">${cardHTML(bc,{live:1,cls:'g'+bc.t})}</div><div><span class="mute small">Meilleure carte</span><h2>${esc(bc.name)}</h2><span class="badge" style="--bc:${RAR[bc.t].c}">${gemHTML(bc.t,'s')}${RAR[bc.t].k}</span></div></div>`:''}
-  <div class="grid6${list.length>6?' many':''}">${list.map(({c,isNew},k)=>`<div class="pop" style="animation-delay:${k*70}ms">${cardHTML(c,{cls:'g'+(c.t>=3?c.t:0)})}${isNew?'<div style="text-align:center;margin-top:4px"><span class="new">NOUVEAU</span></div>':''}</div>`).join('')}</div>
+  <div class="grid6${list.length>6?' many':''}">${list.map(({c,isNew,bu},k)=>`<div class="pop" style="animation-delay:${k*70}ms">${cardHTML(c,{cls:'g'+(c.t>=3?c.t:0)})}${isNew?'<div style="text-align:center;margin-top:4px"><span class="new">NOUVEAU</span></div>':bu>=0?`<div style="text-align:center;margin-top:4px"><span class="bdup bd${bu}">${emblem(bu)} ${TIERS[bu].n}</span></div>`:''}</div>`).join('')}</div>
   ${list.length<pull.length?`<p class="mute small">Meilleures cartes affichées · ${pull.length} cartes au total · ${[8,7,6,5,4,3].map(t=>{const k=pull.filter(p=>p.c.t===t).length;return k?`${k} ${RAR[t].k}`:''}).filter(Boolean).join(' · ')}</p>`:''}
   <div class="rmeta"><span><span class="ess"></span> +<b class="countup" data-to="${tot}">0</b> Essence bleue</span><span class="new">${news} nouvelle${news>1?'s':''}</span></div>
   <div class="row" style="justify-content:center"><button class="gold" id="rDone">Terminer</button>${energy()?`<button class="gold big" id="rAgain">Rouvrir · ${energy()} ⚡</button>`:''}</div>`;
@@ -576,6 +582,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ms]');if(b
 let CV={tab:'bind',bkind:'reg',bsort:'def',bq:'',sel:null,own:'all',rars:[],q:'',sort:'rar',dir:-1,flags:{},lim:60,cq:'',csort:'prog',creg:'all'};
 const sic=r=>`<span class="sic" style="background:linear-gradient(135deg,${ART.colors(r).bg[0]},${ART.colors(r).bg[1]})">${ART.crest(r)}</span>`;
 const r10=x=>Math.max(10,Math.round(x/10)*10);
+const BDN=[2,3,4,5,6,8,10,13,16,20];
+const nbd=k=>CARDS.reduce((a,c)=>a+(bdOf(c.id)>=k?1:0),0);
+const mxOf=id=>Math.max((st.mx||{})[id]||0,st.own[id]||0);
+const bdOf=id=>{const n=mxOf(id);let k=-1;for(let i=0;i<BDN.length;i++)if(n>=BDN[i])k=i;return k};
+const mxUp=id=>{st.mx=st.mx||{};const n=st.own[id]||0;if(n>(st.mx[id]||0)){const b0=bdOf(id);st.mx[id]=n;const b1=bdOf(id);if(b1>b0&&b1>=0)return b1}return -1};
 const markGot=id=>{st.got=st.got||{};if(!st.got[id])st.got[id]=Date.now();if(st.wish&&st.wish.includes(id))st.wish=st.wish.filter(x=>x!==id)};
 const isWish=id=>(st.wish||[]).includes(id);
 function toggleWish(id){st.wish=st.wish||[];const i=st.wish.indexOf(id);if(i>=0)st.wish.splice(i,1);else st.wish.push(id);save();sfx('click')}
@@ -660,10 +671,10 @@ VIEWS.collection=()=>{
     let L=CARDS.filter(c=>owned(c)&&passRar(c)&&passQ(c,q)&&(CV.creg==="all"||champ(c).r==+CV.creg));
     const F=CV.flags;
     if(F.dup)L=L.filter(c=>owned(c)>1);if(F.vit)L=L.filter(c=>(st.vitrine||[]).includes(c.id));if(F.team)L=L.filter(c=>st.team.includes(c.id));if(F.recent){const lim=Date.now()-3*864e5;L=L.filter(c=>(st.got||{})[c.id]>lim)}
-    const S={rar:(a,b)=>a.t-b.t||champ(b).name.localeCompare(champ(a).name,'fr'),name:(a,b)=>b.name.localeCompare(a.name,'fr'),champ:(a,b)=>champ(b).name.localeCompare(champ(a).name,'fr')||b.num-a.num,recent:(a,b)=>((st.got||{})[a.id]||0)-((st.got||{})[b.id]||0),dup:(a,b)=>owned(a)-owned(b),pow:(a,b)=>power(a)-power(b)}[CV.sort]||((a,b)=>a.t-b.t);
+    const S={rar:(a,b)=>a.t-b.t||champ(b).name.localeCompare(champ(a).name,'fr'),name:(a,b)=>b.name.localeCompare(a.name,'fr'),champ:(a,b)=>champ(b).name.localeCompare(champ(a).name,'fr')||b.num-a.num,recent:(a,b)=>((st.got||{})[a.id]||0)-((st.got||{})[b.id]||0),dup:(a,b)=>owned(a)-owned(b),bd:(a,b)=>mxOf(a.id)-mxOf(b.id),pow:(a,b)=>power(a)-power(b)}[CV.sort]||((a,b)=>a.t-b.t);
     L.sort((a,b)=>S(a,b)*CV.dir*-1);
     const own=CARDS.filter(owned),dups=dupCount(own);
-    body=`<div class="ctools"><input id="cq" type="search" placeholder="Champion, skin ou ligne…" value="${esc(CV.q)}"><select id="csort"><option value="rar">Rareté</option><option value="recent" ${CV.sort==='recent'?'selected':''}>Obtenues récemment</option><option value="champ" ${CV.sort==='champ'?'selected':''}>Champion</option><option value="name" ${CV.sort==='name'?'selected':''}>Nom du skin</option><option value="dup" ${CV.sort==='dup'?'selected':''}>Nombre d'exemplaires</option><option value="pow" ${CV.sort==='pow'?'selected':''}>Puissance</option></select><button class="ghost sq" id="cdir" title="Inverser l'ordre">${CV.dir<0?'↓':'↑'}</button>
+    body=`<div class="ctools"><input id="cq" type="search" placeholder="Champion, skin ou ligne…" value="${esc(CV.q)}"><select id="csort"><option value="rar">Rareté</option><option value="recent" ${CV.sort==='recent'?'selected':''}>Obtenues récemment</option><option value="champ" ${CV.sort==='champ'?'selected':''}>Champion</option><option value="name" ${CV.sort==='name'?'selected':''}>Nom du skin</option><option value="dup" ${CV.sort==='dup'?'selected':''}>Nombre d'exemplaires</option><option value="bd" ${CV.sort==='bd'?'selected':''}>Contour</option><option value="pow" ${CV.sort==='pow'?'selected':''}>Puissance</option></select><button class="ghost sq" id="cdir" title="Inverser l'ordre">${CV.dir<0?'↓':'↑'}</button>
       <select id="creg"><option value="all">Toutes les régions</option>${REG.map((r,i)=>`<option value="${i}" ${CV.creg==i?'selected':''}>${esc(r)}</option>`).join('')}</select><button class="ghost" id="recy" ${dups?'':'disabled'}>♻ Doublons (${fmt(dups)})</button></div>
     ${chipsHTML(own)}
     <div class="chips" id="cflags">${[['dup','Doublons'],['recent','Nouvelles (3 jours)'],['vit','Vitrine'],['team','Équipe d\'Arène']].map(([k,n])=>`<button class="chip ${F[k]?'on':''}" data-flag="${k}">${n}</button>`).join('')}<span class="small mute" style="margin-left:auto">${fmt(L.length)} carte${L.length>1?'s':''}</span></div>
@@ -819,7 +830,7 @@ VIEWS.arena=()=>{
   $('app').innerHTML=`<div class="view-head"><div><h1>L'<em>Arène</em> classée</h1><p>Bannis un adversaire, choisis une tactique à chaque phase, déclenche ton Ultime et détruis le Nexus. Les Assassins dominent tôt, les Tireurs tard : compose en conséquence.</p></div></div>
   <section class="arena">
     <div class="panel rankcard">
-      <div class="emb">${emblem(ti)}</div>
+      <div class="emb">${emblem(ti,1)}</div>
       <h2>${rankLabel(s)}</h2>
       ${need<Infinity?`<div class="bar" style="width:100%"><i style="width:${Math.min(100,st.rank.lp/need*100)}%"></i></div><p class="small"><b>${st.rank.lp}</b> / ${need} LP${st.rank.streak>1?` · 🔥 ${st.rank.streak} victoires d'affilée`:''}</p>`:`<p class="small"><b>${st.rank.lp}</b> LP</p>`}
       ${blocked?`<p class="pinned small">Promotion bloquée : termine les <a href="#missions" style="color:var(--gold2)">missions ${esc(TIERS[ti].n)}</a>.</p>`:''}
@@ -862,7 +873,7 @@ async function board(force){
 }
 function profile(r){
   if(!r)return;const ti=tierOf(r.rang),v=(r.vitrine||[]).map(id=>BYID[id]).filter(Boolean);
-  openModal(`<div class="prof"><div class="pemb">${emblem(ti)}</div><div><span class="fstage">Invocateur</span><h2>${esc(r.pseudo)}</h2><p>${rankLabel(r.rang)} · ${r.lp} LP</p>
+  openModal(`<div class="prof"><div class="pemb">${emblem(ti,1)}</div><div><span class="fstage">Invocateur</span><h2>${esc(r.pseudo)}</h2><p>${rankLabel(r.rang)} · ${r.lp} LP</p>
   <div class="pstats"><div><b>${fmt(r.cartes)}</b><small>cartes</small></div><div><b>${(Math.round(r.cartes/CARDS.length*1000)/10).toLocaleString('fr-FR')} %</b><small>du jeu</small></div><div><b>${r.victoires}</b><small>victoires</small></div></div></div></div>
   ${duelHTML(r)}${r.succes!=null?`<p class="small mute" style="margin-top:10px">🏅 ${r.succes} succès débloqués sur ${ACH.length}</p>`:''}
   <h3 style="margin:18px 0 10px">Vitrine</h3><div class="vslots big nozoom">${v.length?v.map(c=>cardHTML(c,{live:1,eager:1})).join(''):`<p class="mute small">${r.vitrine?'Aucune carte en vitrine pour l\'instant.':'Les vitrines des joueurs arrivent très bientôt.'}</p>`}</div>`,1);
@@ -998,9 +1009,16 @@ function finishMatch(win){
   if(win){st.stats.wins++;bump('win');st.rank.streak++;lp=18+Math.floor(rnd(0,9))+(st.rank.streak>=3?4:0);st.rank.lp+=lp;st.ess+=20+ti0*10;addXP(20);
     while(st.rank.lp>=needLP(st.rank.s)){const s=st.rank.s,leaving=s>=28||s%4===3;
       if(leaving&&!tierDone(tierOf(s))){st.rank.lp=needLP(s);msg=`Promotion bloquée : termine les missions ${TIERS[tierOf(s)].n} !`;break}
-      st.rank.lp-=needLP(s);st.rank.s++;up=true}
+      if(s<28)st.rank.lp-=needLP(s);st.rank.s++;up=true;if(tierOf(st.rank.s)!==tierOf(s))st.rank.sh=3}
     seasonTrack();if(st.season)st.season.w=(st.season.w||0)+1;
-  }else{st.rank.streak=0;lp=-(13+Math.floor(rnd(0,7)));st.rank.lp=Math.max(0,st.rank.lp+lp);addXP(8)}
+  }else{st.rank.streak=0;lp=-(14+Math.floor(rnd(0,8)));st.rank.lp+=lp;addXP(8);
+    const s=st.rank.s;
+    if(s>=29&&st.rank.lp<APX[s-28]){st.rank.s--;msg=`Rétrogradé en ${rankLabel(st.rank.s)}.`}
+    else if(st.rank.lp<0){
+      if(s===0)st.rank.lp=0;
+      else if((s%4===0||s===28)&&(st.rank.sh||0)>0){st.rank.lp=0;st.rank.sh--;msg=st.rank.sh?`Protection de rétrogradation : encore ${st.rank.sh} défaite${st.rank.sh>1?'s':''} à 0 LP avant de redescendre.`:'Protection de rétrogradation : dernière chance, la prochaine défaite à 0 LP te fait redescendre.'}
+      else{st.rank.s=s===28?27:s-1;st.rank.lp=75;msg=`Rétrogradé en ${rankLabel(st.rank.s)}.`}}
+    if(st.rank.s<28&&st.rank.lp<0)st.rank.lp=0}
   if(st.rank.s>st.rank.peak){for(let s=st.rank.peak+1;s<=st.rank.s;s++){const ti=tierOf(s),nt=tierOf(s-1)!==ti;st.ess+=nt?400*(ti+1):100*(ti+1);if(nt){st.bonus+=5;chState().eggs++}}st.rank.peak=st.rank.s}
   save();
   Object.assign(M,{stage:'end',win,lp,msg,up});
@@ -1011,7 +1029,7 @@ function finishMatch(win){
 function endHTML(){const M=MATCH;if(M.duel)return `<div class="result ${M.win?'win':'lose'}">${M.win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">Duel amical contre ${esc(M.duel)} · ${M.gain?`+${M.gain} Essence`:M.win?'récompenses de duel du jour déjà gagnées':'pas de LP en jeu'}</div></div><div class="row" style="justify-content:center;margin-top:12px"><button class="gold big" id="again">Retour à l'Arène</button></div>`;return `<div class="result ${M.win?'win':'lose'}">${M.win?'VICTOIRE':'DÉFAITE'}<div class="small" style="font-family:Inter">${M.lp>0?'+':''}${M.lp} LP${M.win?` · +${20+tierOf(M.s)*10} Essence`:''} · ${rankLabel(st.rank.s)} · ${st.rank.lp} LP</div></div>${M.msg?`<p class="pinned small" style="margin-top:10px">${esc(M.msg)}</p>`:''}<div class="row" style="justify-content:center;margin-top:12px"><button class="gold big" id="again">Retour à l'Arène</button></div>`}
 function celebrate(){
   const s=st.rank.s,ti=tierOf(s);sfx('r4');
-  openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:200px" class="emb glowup">${emblem(ti)}</div><p class="mute">Promotion !</p><h1>${rankLabel(s)}</h1><p>${tierOf(s-1)!==ti?`Nouveau palier : <b>+${fmt(400*(ti+1))} Essence</b> et <b>+5 énergie bonus</b> et <b>1 œuf de compagnon</b>. De nouvelles missions de rang sont disponibles.`:`+${fmt(100*(ti+1))} Essence bleue`}</p><button class="gold" id="cOk">Continuer</button></div>`);
+  openModal(`<div style="text-align:center;display:grid;gap:12px;justify-items:center;padding:10px"><div style="width:200px" class="emb glowup">${emblem(ti,1)}</div><p class="mute">Promotion !</p><h1>${rankLabel(s)}</h1><p>${tierOf(s-1)!==ti?`Nouveau palier : <b>+${fmt(400*(ti+1))} Essence</b> et <b>+5 énergie bonus</b> et <b>1 œuf de compagnon</b>. De nouvelles missions de rang sont disponibles.`:`+${fmt(100*(ti+1))} Essence bleue`}</p><button class="gold" id="cOk">Continuer</button></div>`);
   $('cOk').onclick=()=>{closeModal();setTimeout(flushUnlocks,300)};
 }
 
@@ -1119,6 +1137,11 @@ const ACH=[
   A('pl20','Compagnons','♥','Âme sœur','Monte un chibi au niveau 20',()=>[maxLv(),20],2000),
   A('k1','Divers','✚','Artisan','Fabrique une carte',()=>[st.stats.craft,1],100),
   A('k10','Divers','✚','Forgeron','Fabrique 10 cartes',()=>[st.stats.craft,10],400),
+  A('bd0','Collection','◈','Premier contour','Obtiens 2 exemplaires d\'un même skin (contour Fer)',()=>[nbd(0),1],150),
+  A('bd3','Collection','◈','Cadre doré','Obtiens un contour Or (5 exemplaires)',()=>[nbd(3),1],600),
+  A('bd6','Collection','◈','Éclat de diamant','Obtiens un contour Diamant (10 exemplaires)',()=>[nbd(6),1],2000),
+  A('bd9','Collection','◈','Challenger du classeur','Obtiens un contour Challenger (20 exemplaires)',()=>[nbd(9),1],6000),
+  A('bd25','Collection','◈','Galerie encadrée','Obtiens 25 skins avec un contour Or ou mieux',()=>[nbd(3),25],3000),
   A('q10','Divers','✚','Œil de lynx','Devine 10 champions',()=>[st.stats.guess,10],200),
   A('q50','Divers','✚','Encyclopédie vivante','Devine 50 champions',()=>[st.stats.guess,50],600),
   A('s7','Divers','✚','Fidèle','Atteins le jour 7 de la série de connexion',()=>[st.streak||0,7],700),
@@ -1187,6 +1210,7 @@ const SREW=ti=>({ess:[300,600,1000,1600,2500,3800,5500,8000,11000,15000][ti],en:
 function seasonTrack(){if(!st.season)st.season={k:seasonKey(),best:st.rank.s};if(st.rank.s>st.season.best)st.season.best=st.rank.s}
 function seasonCheck(){
   const k=seasonKey();
+  if(st.rank.s>=29&&st.rank.lp<APX[st.rank.s-28])st.rank.lp+=APX[st.rank.s-28];
   if(!st.season){st.season={k,best:st.rank.s};save();return false}
   if(st.season.k===k)return false;
   const old=st.season,ti=tierOf(old.best),r=SREW(ti);
@@ -1195,7 +1219,7 @@ function seasonCheck(){
   const from=st.rank.s;st.rank.s=Math.max(0,st.rank.s-6);st.rank.lp=0;st.rank.streak=0;
   st.season={k,best:st.rank.s,w:0};notify(`${seasonName(old.k)} terminée : ${rankLabel(old.best)}, +${fmt(r.ess)} Essence.`,'🏆','arena');save();hud();
   openModal(`<div class="seasonend"><div class="small mute" style="letter-spacing:.2em;text-transform:uppercase">Fin de saison</div><h2>${esc(seasonName(old.k))}</h2>
-   <div class="emb big">${emblem(ti)}</div><p>Meilleur rang atteint : <b>${rankLabel(old.best)}</b></p>
+   <div class="emb big">${emblem(ti,1)}</div><p>Meilleur rang atteint : <b>${rankLabel(old.best)}</b></p>
    <div class="srew"><span>💎 +${fmt(r.ess)} Essence</span><span>⚡ +${r.en} énergie</span>${r.egg?`<span>🥚 +${r.egg} œuf${r.egg>1?'s':''}</span>`:''}</div>
    <p class="small mute">Nouvelle saison : ${esc(seasonName(k))}. Ton rang redescend d'un palier et demi (${rankLabel(from)} → ${rankLabel(st.rank.s)}), mais tes missions déjà faites restent acquises. Fais mieux ce mois-ci !</p>
    <button class="gold" id="seasOk">C'est parti</button></div>`);
@@ -1240,7 +1264,7 @@ const myPseudo=()=>st.pseudo||(USER&&pseudoOf(USER))||'Invocateur';
 const priceHint=c=>Math.max(50,Math.round(RAR[c.t].forge*.3/50)*50);
 const errMsg=e=>{const m=(e&&e.message)||String(e);return /indisponible|introuvable|limite|connexion|toi-même|possédée|synchronis/.test(m)?m.replace(/^.*?:\s*/,''):'Le serveur ne répond pas, réessaie.'};
 function ownDec(id){st.own[id]=(st.own[id]||0)-1;if(st.own[id]<=0){delete st.own[id];st.team=st.team.map(x=>x===id?0:x);st.vitrine=(st.vitrine||[]).filter(x=>x!==id)}}
-function ownInc(id){if(!BYID[id])return;const isNew=!owned(BYID[id]);st.own[id]=(st.own[id]||0)+1;markGot(id);if(isNew){st.stats.news++;bump('new')}}
+function ownInc(id){if(!BYID[id])return;const isNew=!owned(BYID[id]);st.own[id]=(st.own[id]||0)+1;markGot(id);mxUp(id);if(isNew){st.stats.news++;bump('new')}}
 let MKT=null;
 async function mkCollect(){
   if(!SB||!USER)return;
@@ -1563,7 +1587,7 @@ function hideGate(quiet){
 }
 let STARTED=false;
 function afterGate(){if(STARTED)return;STARTED=true;setTimeout(annBar,800);Promise.resolve(USER&&PULL).then(()=>{rerender();checkUnlocks();if(seasonCheck())return;if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
-if(location.hostname==='localhost')window.__hx={get st(){return st},get BYID(){return BYID},get CARDS(){return CARDS},get REV(){return REV},get MATCH(){return MATCH},get f(){return {maxE,essFor,pityN,maxT,eReg,chB,allObjs,objState,medalsAll}}};
+if(location.hostname==='localhost')window.__hx={get st(){return st},get BYID(){return BYID},get CARDS(){return CARDS},get REV(){return REV},get MATCH(){return MATCH},get f(){return {maxE,essFor,pityN,maxT,eReg,chB,allObjs,objState,medalsAll,rankLabel,needLP,bdOf}},set MATCH(v){MATCH=v}};
 function startApp(){
   let tries=0;const go2=()=>{if(SB&&!AUTH_READY&&tries++<30){setTimeout(go2,100);return}
     if(SB&&!USER&&!st.guest)showGate();else hideGate(true)};go2();
