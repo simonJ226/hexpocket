@@ -277,7 +277,7 @@ function cardHTML(c,o={}){
   <div class="foil"></div><div class="glare"></div>
   <span class="pw" data-p="${power(c)}"></span><span class="rc">${ART.crest(r)}</span>
   ${o.qty&&n>1?`<span class="qty">×${n}</span>`:''}
-  <div class="plate"><img src="${square(ch.dd)}" alt="" loading="lazy"><div><b>${ghost?'???':esc(c.name)}</b><span>${esc(ch.name)} · ${TAGFR[ch.tags[0]]||''}</span></div></div></div>
+  <div class="plate"><img src="${square(ch.dd)}" alt="" loading="lazy"><div><b>${esc(c.name)}</b><span>${esc(ch.name)} · ${TAGFR[ch.tags[0]]||''}</span></div></div></div>
   ${gemHTML(c.t,'cg')}</div>`;
 }
 function tilt(el){
@@ -297,7 +297,7 @@ function showCard(id){
     <div class="row" style="margin-top:14px">${n?`<span class="pill">×${n} possédée${n>1?'s':''}</span><button class="ghost" id="vit">${(st.vitrine||[]).includes(c.id)?'★ Retirer de la vitrine':'☆ Mettre en vitrine'}</button><button class="ghost" id="dis" ${n<2?'disabled':''}>Désenchanter un doublon (+${R.ess*2})</button>${SB?`<button class="ghost" id="sell">🏷 Vendre au marché</button><button class="ghost" id="trade">⇄ Proposer un échange</button>`:''}`:`<button class="gold big" id="craft" ${st.ess<craftCost(c)?'disabled':''}>Fabriquer · <span class="ess"></span> ${fmt(craftCost(c))}</button><span class="small mute">Tu as ${fmt(st.ess)}</span>`}</div>
   </div></div>`,1);
   tilt($('mbox').querySelector('.card'));
-  if($('craft'))$('craft').onclick=()=>{const cc=craftCost(c);if(st.ess<cc)return;st.ess-=cc;st.own[c.id]=1;st.stats.craft++;bump('craft');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;save();sfx(rs(c.t));const b=$('mbox').querySelector('.card').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,R.c,50,200);if(c.t>=5)confetti(R.c,60);toast(`${c.name} fabriquée !`);showCard(id);rerender()};
+  if($('craft'))$('craft').onclick=()=>{const cc=craftCost(c);if(st.ess<cc)return;st.ess-=cc;st.own[c.id]=1;markGot(c.id);st.stats.craft++;bump('craft');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;save();sfx(rs(c.t));const b=$('mbox').querySelector('.card').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,R.c,50,200);if(c.t>=5)confetti(R.c,60);toast(`${c.name} fabriquée !`);showCard(id);rerender()};
   if($('sell'))$('sell').onclick=()=>sellDialog(c);if($('trade'))$('trade').onclick=()=>{if(!BOARD&&SB)SB.rpc('classement').then(r=>{BOARD=r.data||[]}).finally(()=>tradeDialog(c));else tradeDialog(c)};
   if($('dis'))$('dis').onclick=()=>{if(owned(c)<2)return;st.own[c.id]--;st.ess+=R.ess*2;save();showCard(id);rerender()};
   if($('vit'))$('vit').onclick=()=>{st.vitrine=st.vitrine||[];const i=st.vitrine.indexOf(c.id);if(i>=0)st.vitrine.splice(i,1);else{st.vitrine.unshift(c.id);st.vitrine=st.vitrine.slice(0,3)}save();sfx('click');toast(i>=0?'Retirée de ta vitrine':'Ajoutée à ta vitrine (visible dans le classement)');showCard(id);rerender()};
@@ -311,14 +311,14 @@ function hud(){
   $('hEn').textContent=energy();
   $('hEss').textContent=fmt(st.ess);
   $('hRank').innerHTML=emblem(tierOf(st.rank.s))+`<span>${rankLabel(st.rank.s)}</span>`;
-  $('mDot').classList.toggle('on',unclaimed()>0);
+  $('mDot').classList.toggle('on',unclaimed()>0||objReady());
   $('pDot').classList.toggle('on',pqReady());
-  if($('cDot'))$('cDot').classList.toggle('on',msReady());
+  if($('cDot'))$('cDot').classList.toggle('on',msReady()||objReady());
   $('hMute').textContent=st.mute?'🔇':'🔊';
   $('hMute').setAttribute('aria-label',st.mute?'Activer le son':'Couper le son');
 }
 let view='boosters';const VIEWS={};
-function go(v){if(MATCH&&MATCH.stage!=='end'&&v!=='arena'&&view==='arena'){toast('Match en cours ! Termine-le d\'abord.');history.replaceState(null,'','#arena');return}view=VIEWS[v]?v:'boosters';if(location.hash.slice(1)!==view)history.replaceState(null,'','#'+view);document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));{const cur=document.querySelector('#nav [aria-current=true]'),nv=$('nav');if(cur&&nv&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:cur.offsetLeft-nv.clientWidth/2+cur.offsetWidth/2,behavior:'smooth'})}rerender();window.scrollTo(0,0)}
+function go(v){if(MATCH&&MATCH.stage!=='end'&&v!=='arena'&&view==='arena'){toast('Match en cours ! Termine-le d\'abord.');history.replaceState(null,'','#arena');return}view=VIEWS[v]?v:'boosters';if(location.hash.slice(1)!==view)history.replaceState(null,'','#'+view);document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));{const cur=document.querySelector('#nav [aria-current=true]'),nv=$('nav');if(cur&&nv&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:cur.offsetLeft-nv.clientWidth/2+cur.offsetWidth/2,behavior:'smooth'})}rerender();window.scrollTo(0,0);const ap=$('app');ap.classList.remove('vin');void ap.offsetWidth;ap.classList.add('vin');annBar()}
 function rerender(){VIEWS[view]();hud()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){sfx('click');go(b.dataset.v)}});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
@@ -424,7 +424,7 @@ function openPacks(n){
   regen();n=Math.min(n,energy());if(n<1){toast("Plus d'énergie ! Elle se recharge toute seule.");return}
   if(REV.opening)return;REV.opening=true;
   const pk=$('pack'),pull=[];
-  const evp=st.evOn&&curEvent()?'ev':st.set;for(let k=0;k<n;k++){useEnergy();for(const c of drawPack(evp)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;st.ess+=essFor(c,isNew);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id]})}}
+  const evp=st.evOn&&curEvent()?'ev':st.set;for(let k=0;k<n;k++){useEnergy();if(evp!=='ev'){st.stats.reg=st.stats.reg||{};st.stats.reg[evp]=(st.stats.reg[evp]||0)+1}for(const c of drawPack(evp)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;markGot(c.id);st.ess+=essFor(c,isNew);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id]})}}
   st.stats.open+=n;bump('open',n);checkUnlocks();addXP(10*n);save();
   const best=Math.max(...pull.map(p=>p.c.t));
   REV={pull,i:0,multi:n>1,state:'up',best,opening:true};
@@ -571,38 +571,193 @@ function claimMs(ri,k,btn){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ms]');if(b){const [ri,k]=b.dataset.ms.split('-').map(Number);claimMs(ri,k,b)}});
 
-let CV={mode:'reg',sel:null,rar:'all',own:'all',q:'',lim:120};
+let CV={tab:'bind',bkind:'reg',bsort:'def',bq:'',sel:null,own:'all',rars:[],q:'',sort:'rar',dir:-1,flags:{},lim:60,cq:'',csort:'prog',creg:'all'};
 const sic=r=>`<span class="sic" style="background:linear-gradient(135deg,${ART.colors(r).bg[0]},${ART.colors(r).bg[1]})">${ART.crest(r)}</span>`;
-VIEWS.collection=()=>{
-  const tot=cntTotal();
-  if(CV.sel===null){
-    const lines=Object.keys(BYLINE).filter(k=>BYLINE[k].length>=4).sort((a,b)=>BYLINE[b].length-BYLINE[a].length);
-    const items=CV.mode==='reg'?REG.map((r,i)=>({k:'r'+i,n:r,ic:sic(r),list:BYREG[i]})):lines.map(k=>({k:'l'+k,n:LINES[k],ic:`<img src="${img(BYLINE[k][0])}" alt="" loading="lazy">`,list:BYLINE[k]}));
-    $('app').innerHTML=`<div class="view-head"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${(Math.round(tot/CARDS.length*1000)/10).toLocaleString('fr-FR')} % du jeu</p>${(()=>{const top=CH.map((h,i)=>({h,i,m:mastery(i)})).filter(x=>x.m.l).sort((a,b)=>b.m.l-a.m.l||b.m.n-a.m.n).slice(0,8);return top.length?`<div class="masts"><span class="small mute">Meilleures maîtrises</span>${top.map(x=>`<span class="mchip" title="${esc(x.h.name)} : ${x.m.n}/${x.m.tot} skins"><img src="${square(x.h.dd)}" alt="">${mastHTML(x.m.l)}</span>`).join('')}</div>`:''})()}</div>
-    <div class="ctabs"><button class="ghost" aria-pressed="${CV.mode==='reg'}" data-m="reg">Extensions</button><button class="ghost" aria-pressed="${CV.mode==='line'}" data-m="line">Lignes de skins</button></div></div>
-    <div class="vitrine panel"><div><span class="fstage">Ta vitrine</span><h3>Tes 3 cartes préférées</h3><p class="small mute">Elles s'affichent à côté de ton pseudo dans le classement. Ouvre une carte et clique sur « Mettre en vitrine ».</p></div><div class="vslots">${[0,1,2].map(i=>{const id=(st.vitrine||[])[i],c=id&&BYID[id];return c&&owned(c)?cardHTML(c,{live:1}):'<div class="vempty">☆</div>'}).join('')}</div></div>
-    <div class="rarbar">${RAR.map((R,t)=>{const all=CARDS.filter(c=>c.t===t).length,h=CARDS.filter(c=>c.t===t&&owned(c)).length;return `<div><span class="badge" style="--bc:${R.c}">${gemHTML(t,'s')}${R.k}</span><b>${h}</b><span class="mute small">/ ${all}</span></div>`}).join('')}</div>
-    <div class="setlist">${items.map(it=>{const h=it.list.filter(owned).length,rdy=it.k[0]==='r'&&MS.some((m,k)=>msState(+it.k.slice(1),k)==='ready');return `<button data-k="${it.k}" class="${rdy?'rdy':''}">${it.ic}<div><b>${esc(it.n)}${it.k[0]==='r'&&master(+it.k.slice(1))?' <i class="crown" title="Maître de région">♛</i>':''}${rdy?' <span class="new">COFFRE</span>':''}</b><div class="small mute">${h} / ${it.list.length}${h===it.list.length?' · ✔ Complet':''}</div><div class="bar"><i style="width:${h/it.list.length*100}%"></i></div></div></button>`}).join('')}</div>`;
-    $('app').querySelector('.ctabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){CV.mode=b.dataset.m;rerender()}};
-    $('app').querySelector('.setlist').onclick=e=>{const b=e.target.closest('[data-k]');if(b){CV.sel=b.dataset.k;CV.lim=120;rerender();window.scrollTo(0,0)}};
-    return;
-  }
-  const isReg=CV.sel[0]==='r',key=CV.sel.slice(1);
-  const base=isReg?BYREG[+key]:BYLINE[key],name=isReg?REG[+key]:LINES[key];
-  const q=CV.q.trim().toLowerCase();
-  const list=base.filter(c=>(CV.rar==='all'||c.t==+CV.rar)&&(CV.own==='all'||(CV.own==='yes'?owned(c):!owned(c)))&&(!q||c.name.toLowerCase().includes(q)||champ(c).name.toLowerCase().includes(q)));
-  const h=base.filter(owned).length;
-  $('app').innerHTML=`<div class="view-head"><div><button class="ghost" id="back" style="min-height:36px;margin-bottom:12px">← Toutes les ${isReg?'extensions':'lignes'}</button><div class="row" style="gap:14px">${isReg?sic(name).replace('class="sic"','class="sic big"'):''}<h1>${esc(name)}</h1></div><p>${h} / ${base.length} cartes</p></div><div style="width:min(320px,100%)"><div class="bar"><i style="width:${h/base.length*100}%"></i></div></div></div>
-  ${isReg?msHTML(+key):''}
-  <div class="filters"><input id="fq" type="search" placeholder="Chercher un champion ou un skin…" value="${esc(CV.q)}"><select id="fr" aria-label="Rareté"><option value="all">Toutes raretés</option>${RAR.map((r,i)=>`<option value="${i}" ${CV.rar==i?'selected':''}>${r.k}</option>`).join('')}</select><select id="fo" aria-label="Possession"><option value="all">Toutes</option><option value="yes" ${CV.own==='yes'?'selected':''}>Possédées</option><option value="no" ${CV.own==='no'?'selected':''}>Manquantes</option></select></div>
-  <div class="cgrid">${list.slice(0,CV.lim).map(c=>cardHTML(c,{ghost:1,qty:1})).join('')||'<p class="mute">Aucune carte ne correspond.</p>'}</div>
-  ${list.length>CV.lim?`<div class="more"><button class="ghost" id="more">Afficher plus (${list.length-CV.lim})</button></div>`:''}`;
-  $('back').onclick=()=>{CV.sel=null;CV.q='';rerender()};
-  $('fq').oninput=e=>{CV.q=e.target.value;clearTimeout(CV.t);CV.t=setTimeout(()=>{rerender();const f=$('fq');f.focus();f.setSelectionRange(f.value.length,f.value.length)},250)};
-  $('fr').onchange=e=>{CV.rar=e.target.value;rerender()};
-  $('fo').onchange=e=>{CV.own=e.target.value;rerender()};
-  if($('more'))$('more').onclick=()=>{CV.lim+=120;rerender()};
+const r10=x=>Math.max(10,Math.round(x/10)*10);
+const markGot=id=>{st.got=st.got||{};if(!st.got[id])st.got[id]=Date.now();if(st.wish&&st.wish.includes(id))st.wish=st.wish.filter(x=>x!==id)};
+const isWish=id=>(st.wish||[]).includes(id);
+function toggleWish(id){st.wish=st.wish||[];const i=st.wish.indexOf(id);if(i>=0)st.wish.splice(i,1);else st.wish.push(id);save();sfx('click')}
+/* classeurs : régions + lignes de skins (4 cartes ou plus) */
+const binderList=()=>[...REG.map((r,i)=>({k:'r'+i,kind:'reg',n:r,list:BYREG[i]})),...Object.keys(BYLINE).filter(k=>BYLINE[k].length>=4).map(k=>({k:'l'+k,kind:'line',n:LINES[k],list:BYLINE[k]}))];
+function binderOf(k){
+  if(k[0]==='r'){const i=+k.slice(1);return {k,kind:'reg',ri:i,n:REG[i],list:BYREG[i]}}
+  if(k[0]==='l'){const id=k.slice(1);return {k,kind:'line',id,n:LINES[id],list:BYLINE[id]||[]}}
+  const ch=+k.slice(1);return {k,kind:'champ',ch,n:CH[ch].name,list:BYCH[ch]||[]};
+}
+const sortedList=b=>b.list.slice().sort((a,c)=>b.kind==='champ'?(a.num-c.num):(champ(a).name.localeCompare(champ(c).name,'fr')||a.num-c.num));
+/* objectifs de collection : chaque rareté d'un classeur, puis le classeur complet */
+function objsOf(b){
+  if(b.kind==='champ')return [];
+  const out=[],tiers=[...new Set(b.list.map(c=>c.t))].sort((a,c)=>a-c),reg=b.kind==='reg';
+  for(const t of tiers){const L=b.list.filter(c=>c.t===t);if(L.length<2&&!reg)continue;const h=L.filter(owned).length;
+    out.push({id:`${b.k}:t${t}`,t,label:RAR[t].k,have:h,need:L.length,ess:r10(L.length*RAR[t].craft*(reg?.06:.05)),en:t>=4?Math.min(8,t-2):L.length>=25?1:0})}
+  const h=b.list.filter(owned).length;
+  out.push({id:`${b.k}:all`,t:-1,label:'Classeur complet',have:h,need:b.list.length,ess:r10(b.list.length*(reg?40:25)),en:reg?12:4,egg:reg?1:0});
+  return out;
+}
+const objState=o=>{st.cobj=st.cobj||{};return st.cobj[o.id]?'done':o.have>=o.need?'ready':'lock'};
+const objRew=o=>`<span class="ess"></span> ${fmt(o.ess)}${o.en?` <span class="en">+${o.en} ⚡</span>`:''}${o.egg?' <span class="en">+1 œuf</span>':''}`;
+function claimObj(o,btn){
+  if(objState(o)!=='ready')return;st.cobj[o.id]=Date.now();st.ess+=o.ess;st.bonus+=o.en||0;if(o.egg)chState().eggs++;st.stats.cobj=(st.stats.cobj||0)+1;save();hud();
+  sfx(o.t<0?'r5':o.t>=4?'r4':'r3');haptic(o.t<0?[60,40,140]:[30,30,60]);if(btn){const r=btn.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,o.t<0?'#f0d58c':RAR[o.t].c,o.t<0?90:40,o.t<0?260:160)}
+  if(o.t<0||o.t>=4)confetti(o.t<0?'#f0d58c':RAR[o.t].c,o.t<0?100:50);
+  toast(`Objectif atteint : ${o.label} · +${fmt(o.ess)} Essence${o.en?` · +${o.en} énergie`:''}${o.egg?' · 1 œuf':''}`);rerender();
+}
+const allObjs=()=>binderList().flatMap(b=>objsOf(b).map(o=>({...o,b})));
+let OBJC={ts:-1,v:false};const objReady=()=>{if(OBJC.ts===st.ts)return OBJC.v;OBJC={ts:st.ts,v:allObjs().some(o=>objState(o)==='ready')};return OBJC.v};
+/* médailles : bronze 25 %, argent 50 %, or 75 %, arc-en-ciel 100 % */
+const MED=[{p:25,k:'Bronze',c:'#c07a4a'},{p:50,k:'Argent',c:'#cfd6e2'},{p:75,k:'Or',c:'#f0d58c'},{p:100,k:'Arc-en-ciel',c:'rainbow'}];
+const MEDC=[50,75,90,100];
+const medalOf=(L,isCh)=>{const have=L.filter(owned).length,p=L.length?have/L.length*100:0;let m=-1;(isCh?MEDC:MED.map(x=>x.p)).forEach((t,i)=>{if(p>=t)m=i});return {m,have,tot:L.length,p}};
+function medalsAll(){
+  const out=[];
+  CH.forEach((h,i)=>{const L=BYCH[i]||[];if(L.length<2)return;out.push({kind:'Champion',n:h.name,img:square(h.dd),k:'c'+i,...medalOf(L,1)})});
+  REG.forEach((r,i)=>out.push({kind:'Région',n:r,crest:r,k:'r'+i,...medalOf(BYREG[i])}));
+  Object.keys(BYLINE).filter(k=>BYLINE[k].length>=4).forEach(k=>out.push({kind:'Ligne',n:LINES[k],img:img(BYLINE[k][0]),k:'l'+k,...medalOf(BYLINE[k])}));
+  return out;
+}
+const medalHTML=x=>`<button class="medal m${x.m}" data-bk="${x.k}" title="${esc(x.n)} · ${x.m>=0?MED[x.m].k:'—'} (${x.have}/${x.tot})"><span class="mring">${x.crest?`<span class="mcrest">${ART.crest(x.crest)}</span>`:`<img src="${x.img}" alt="" loading="lazy">`}</span><b>${esc(x.n)}</b><small>${x.kind} · ${x.m>=0?MED[x.m].k:'—'} · ${x.have}/${x.tot}</small></button>`;
+const dupCount=L=>L.reduce((a,c)=>a+Math.max(0,owned(c)-1),0);
+const cardNo=(c,i)=>`<div class="cno"><span>${String(i+1).padStart(3,'0')}</span> · ${esc(c.name)}</div>`;
+function cardCell(c,i,o={}){
+  const n=owned(c);
+  return `<div class="ccell ${n?'':'miss'}">${cardHTML(c,{ghost:1,qty:1})}${n?'':`<button class="wish ${isWish(c.id)?'on':''}" data-wish="${c.id}" aria-label="Ajouter aux recherchées">${isWish(c.id)?'♥':'♡'}</button>`}${o.noNum?`<div class="cno">${esc(c.name)}</div>`:cardNo(c,i)}</div>`;
+}
+function chipsHTML(L){
+  const tiers=[...new Set(L.map(c=>c.t))].sort((a,b)=>a-b);
+  return `<div class="chips" id="cchips"><button class="chip ${!CV.rars.length?'on':''}" data-rar="all">Toutes</button>${tiers.map(t=>`<button class="chip ${CV.rars.includes(t)?'on':''}" data-rar="${t}" style="--cc:${RAR[t].c}">${gemHTML(t,'xs')}${RAR[t].k}<i>${L.filter(c=>c.t===t&&owned(c)).length}/${L.filter(c=>c.t===t).length}</i></button>`).join('')}</div>`;
+}
+const passRar=c=>!CV.rars.length||CV.rars.includes(c.t);
+const passQ=(c,q)=>!q||c.name.toLowerCase().includes(q)||champ(c).name.toLowerCase().includes(q)||c.lines.some(l=>(LINES[l]||'').toLowerCase().includes(q));
+function bindChips(){const el=$('cchips');if(el)el.onclick=e=>{const b=e.target.closest('[data-rar]');if(!b)return;const v=b.dataset.rar;if(v==='all')CV.rars=[];else{const t=+v,i=CV.rars.indexOf(t);if(i>=0)CV.rars.splice(i,1);else CV.rars.push(t)}CV.lim=60;rerender()}}
+function searchBind(id,key){const f=$(id);if(!f)return;f.oninput=e=>{CV[key]=e.target.value;clearTimeout(CV.t);CV.t=setTimeout(()=>{CV.lim=60;rerender();const g=$(id);g.focus();g.setSelectionRange(g.value.length,g.value.length)},250)}}
+function moreBind(){if($('more'))$('more').onclick=()=>{CV.lim+=60;rerender()}}
+const collHead=()=>{
+  const tot=cntTotal(),meds=medalsAll().filter(x=>x.m>=0).length,val=CARDS.reduce((a,c)=>a+(owned(c)?RAR[c.t].craft:0),0),rdy=allObjs().filter(o=>objState(o)==='ready').length;
+  return `<div class="view-head chead"><div><h1>Ta <em>collection</em></h1><p>${fmt(tot)} / ${fmt(CARDS.length)} cartes différentes · ${(Math.round(tot/CARDS.length*1000)/10).toLocaleString('fr-FR')} % du jeu · valeur <span class="ess"></span> <b>${fmt(val)}</b> · 🏅 ${meds} médailles${rdy?` · <b class="gold-t">${rdy} objectif${rdy>1?'s':''} à réclamer</b>`:''}</p></div></div>
+  <div class="rarpills">${RAR.map((R,t)=>{const all=CARDS.filter(c=>c.t===t).length,h=CARDS.filter(c=>c.t===t&&owned(c)).length;return `<span class="rpill" style="--cc:${R.c}">${gemHTML(t,'xs')}${R.k}<b>${h}</b><i>/${all}</i></span>`}).join('')}</div>
+  <div class="ctabs2" id="ctabs">${[['bind','Classeurs'],['cards',`Mes cartes <i>${fmt(tot)}</i>`],['champ','Champions'],['medals',`Médailles <i>${meds}</i>`],['wish',`Recherchées <i>${(st.wish||[]).length}</i>`]].map(([k,n])=>`<button class="${CV.tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
 };
+VIEWS.collection=()=>{
+  if(CV.sel)return binderView(binderOf(CV.sel));
+  const q=CV.q.trim().toLowerCase();let body='';
+  if(CV.tab==='bind'){
+    const bq=CV.bq.trim().toLowerCase(),fav=st.fav||[];
+    let L=binderList().filter(b=>b.kind===CV.bkind&&(!bq||b.n.toLowerCase().includes(bq)));
+    const pr=b=>b.list.filter(owned).length/b.list.length;
+    if(CV.bsort==='prog')L.sort((a,b)=>pr(b)-pr(a));else if(CV.bsort==='alpha')L.sort((a,b)=>a.n.localeCompare(b.n,'fr'));else if(CV.bkind==='line')L.sort((a,b)=>b.list.length-a.list.length);
+    L.sort((a,b)=>fav.includes(b.k)-fav.includes(a.k));
+    body=`<div class="vitrine panel"><div><span class="fstage">Ta vitrine</span><h3>Tes 3 cartes préférées</h3><p class="small mute">Elles s'affichent à côté de ton pseudo dans le classement. Ouvre une carte et clique sur « Mettre en vitrine ».</p></div><div class="vslots">${[0,1,2].map(i=>{const id=(st.vitrine||[])[i],c=id&&BYID[id];return c&&owned(c)?cardHTML(c,{live:1}):'<div class="vempty">☆</div>'}).join('')}</div></div>
+    <div class="ctools"><div class="seg" id="bkind"><button class="${CV.bkind==='reg'?'on':''}" data-bk2="reg">Régions <i>${REG.length}</i></button><button class="${CV.bkind==='line'?'on':''}" data-bk2="line">Lignes de skins <i>${L.length&&CV.bkind==='line'?L.length:Object.keys(BYLINE).filter(k=>BYLINE[k].length>=4).length}</i></button></div>
+      <input id="bq" type="search" placeholder="Chercher un classeur…" value="${esc(CV.bq)}"><select id="bsort"><option value="def">Ordre par défaut</option><option value="prog" ${CV.bsort==='prog'?'selected':''}>Les plus avancés</option><option value="alpha" ${CV.bsort==='alpha'?'selected':''}>A → Z</option></select></div>
+    <div class="binders">${L.map(b=>{const h=b.list.filter(owned).length,os=objsOf(b),rd=os.filter(o=>objState(o)==='ready').length+(b.kind==='reg'?MS.filter((m,k)=>msState(b.ri??+b.k.slice(1),k)==='ready').length:0),done=os.filter(o=>objState(o)==='done').length,md=medalOf(b.list),isF=fav.includes(b.k),cover=b.kind==='reg'?b.list.filter(owned).sort((a,c)=>c.t-a.t)[0]||b.list.find(c=>c.t>=5)||b.list[0]:b.list.slice().sort((a,c)=>c.t-a.t)[0];
+      return `<button class="binder ${h===b.list.length?'full':''} m${md.m}" data-bk="${b.k}"><span class="bcov"><img src="${img(cover)}" alt="" loading="lazy"></span>${b.kind==='reg'?`<span class="bcrest">${ART.crest(b.n)}</span>`:''}<span class="bfav ${isF?'on':''}" data-fav="${b.k}" title="Favori">${isF?'★':'☆'}</span>
+        <span class="bbody"><b>${esc(b.n)}${b.kind==='reg'&&master(+b.k.slice(1))?' <i class="crown">♛</i>':''}</b><span class="bnum">${h}/${b.list.length}</span><span class="pbar"><i style="width:${h/b.list.length*100}%"></i></span>
+        <small>${done}/${os.length} objectifs${md.m>=0?` · 🏅 ${MED[md.m].k}`:''}</small>${rd?`<span class="brdy">${rd} à réclamer</span>`:''}</span></button>`}).join('')}</div>`;
+  }else if(CV.tab==='cards'){
+    let L=CARDS.filter(c=>owned(c)&&passRar(c)&&passQ(c,q)&&(CV.creg==="all"||champ(c).r==+CV.creg));
+    const F=CV.flags;
+    if(F.dup)L=L.filter(c=>owned(c)>1);if(F.vit)L=L.filter(c=>(st.vitrine||[]).includes(c.id));if(F.team)L=L.filter(c=>st.team.includes(c.id));if(F.recent){const lim=Date.now()-3*864e5;L=L.filter(c=>(st.got||{})[c.id]>lim)}
+    const S={rar:(a,b)=>a.t-b.t||champ(b).name.localeCompare(champ(a).name,'fr'),name:(a,b)=>b.name.localeCompare(a.name,'fr'),champ:(a,b)=>champ(b).name.localeCompare(champ(a).name,'fr')||b.num-a.num,recent:(a,b)=>((st.got||{})[a.id]||0)-((st.got||{})[b.id]||0),dup:(a,b)=>owned(a)-owned(b),pow:(a,b)=>power(a)-power(b)}[CV.sort]||((a,b)=>a.t-b.t);
+    L.sort((a,b)=>S(a,b)*CV.dir*-1);
+    const own=CARDS.filter(owned),dups=dupCount(own);
+    body=`<div class="ctools"><input id="cq" type="search" placeholder="Champion, skin ou ligne…" value="${esc(CV.q)}"><select id="csort"><option value="rar">Rareté</option><option value="recent" ${CV.sort==='recent'?'selected':''}>Obtenues récemment</option><option value="champ" ${CV.sort==='champ'?'selected':''}>Champion</option><option value="name" ${CV.sort==='name'?'selected':''}>Nom du skin</option><option value="dup" ${CV.sort==='dup'?'selected':''}>Nombre d'exemplaires</option><option value="pow" ${CV.sort==='pow'?'selected':''}>Puissance</option></select><button class="ghost sq" id="cdir" title="Inverser l'ordre">${CV.dir<0?'↓':'↑'}</button>
+      <select id="creg"><option value="all">Toutes les régions</option>${REG.map((r,i)=>`<option value="${i}" ${CV.creg==i?'selected':''}>${esc(r)}</option>`).join('')}</select><button class="ghost" id="recy" ${dups?'':'disabled'}>♻ Doublons (${fmt(dups)})</button></div>
+    ${chipsHTML(own)}
+    <div class="chips" id="cflags">${[['dup','Doublons'],['recent','Nouvelles (3 jours)'],['vit','Vitrine'],['team','Équipe d\'Arène']].map(([k,n])=>`<button class="chip ${F[k]?'on':''}" data-flag="${k}">${n}</button>`).join('')}<span class="small mute" style="margin-left:auto">${fmt(L.length)} carte${L.length>1?'s':''}</span></div>
+    <div class="cgrid2">${L.slice(0,CV.lim).map((c,i)=>cardCell(c,i,{noNum:1})).join('')||'<p class="mute">Aucune carte ne correspond.</p>'}</div>${L.length>CV.lim?`<div class="more"><button class="ghost" id="more">Afficher plus (${fmt(L.length-CV.lim)})</button></div>`:''}`;
+  }else if(CV.tab==='champ'){
+    const cq=CV.cq.trim().toLowerCase();
+    let L=CH.map((h,i)=>({h,i,L:BYCH[i]||[]})).filter(x=>x.L.length&&(!cq||x.h.name.toLowerCase().includes(cq))&&(CV.creg==='all'||x.h.r==+CV.creg));
+    L.forEach(x=>{x.n=x.L.filter(owned).length;x.m=mastery(x.i)});
+    if(CV.csort==='prog')L.sort((a,b)=>b.n/b.L.length-a.n/a.L.length||b.n-a.n);else if(CV.csort==='skins')L.sort((a,b)=>b.L.length-a.L.length);else if(CV.csort==='mast')L.sort((a,b)=>b.m.l-a.m.l||b.n-a.n);else L.sort((a,b)=>a.h.name.localeCompare(b.h.name,'fr'));
+    body=`<div class="ctools"><input id="chq" type="search" placeholder="Chercher un champion…" value="${esc(CV.cq)}"><select id="chsort"><option value="prog">Les plus avancés</option><option value="mast" ${CV.csort==='mast'?'selected':''}>Maîtrise</option><option value="skins" ${CV.csort==='skins'?'selected':''}>Nombre de skins</option><option value="alpha" ${CV.csort==='alpha'?'selected':''}>A → Z</option></select><select id="creg"><option value="all">Toutes les régions</option>${REG.map((r,i)=>`<option value="${i}" ${CV.creg==i?'selected':''}>${esc(r)}</option>`).join('')}</select></div>
+    <div class="champs">${L.map(x=>{const md=medalOf(x.L,1);return `<button class="chtl m${md.m}" data-bk="c${x.i}"><span class="chav"><img src="${square(x.h.dd)}" alt="" loading="lazy"></span><span class="chb"><b>${esc(x.h.name)}</b><span class="pbar"><i style="width:${x.n/x.L.length*100}%"></i></span><small>${x.n}/${x.L.length} skins</small></span>${mastHTML(x.m.l)}</button>`}).join('')}</div>`;
+  }else if(CV.tab==='medals'){
+    const M=medalsAll(),got=M.filter(x=>x.m>=0).sort((a,b)=>b.m-a.m||b.p-a.p),near=M.filter(x=>x.m<3&&x.have>0).sort((a,b)=>b.p-a.p).slice(0,12);
+    body=`<p class="mute" style="max-width:760px">Une médaille pour chaque champion, région et ligne de skins : <b style="color:#c07a4a">bronze</b> à 25 %, <b style="color:#cfd6e2">argent</b> à 50 %, <b style="color:#f0d58c">or</b> à 75 %, <b class="rainbow-t">arc-en-ciel</b> quand tu as tout (pour un champion : 50, 75, 90 puis 100 % de ses skins). Elles vont avec ta collection : une carte vendue ou échangée peut te faire redescendre.</p>
+    <div class="medcount">${MED.map((m,i)=>`<span class="mc m${i}"><i></i>${m.k} <b>${M.filter(x=>x.m===i).length}</b></span>`).join('')}</div>
+    <h3>Presque la médaille suivante</h3><div class="medals">${near.map(medalHTML).join('')}</div>
+    <h3 style="margin-top:22px">Mes médailles (${got.length})</h3><div class="medals">${got.map(medalHTML).join('')||'<p class="mute">Pas encore de médaille : complète 25 % d\'un champion pour la première !</p>'}</div>`;
+  }else{
+    const L=(st.wish||[]).map(id=>BYID[id]).filter(Boolean);
+    body=`<p class="mute">Tes cartes recherchées. Clique sur ♡ sur une carte manquante pour l'ajouter ici. Quand tu l'obtiens, elle quitte la liste.</p>
+    <div class="cgrid2">${L.map((c,i)=>`<div class="ccell ${owned(c)?'':'miss'}">${cardHTML(c,{ghost:1,qty:1})}<button class="wish on" data-wish="${c.id}" aria-label="Retirer">♥</button><div class="cno">${esc(c.name)}</div>${SB?`<button class="ghost mini" data-mkt="${esc(c.name)}">Chercher au marché</button>`:''}</div>`).join('')||'<p class="mute">Aucune carte recherchée pour le moment.</p>'}</div>`;
+  }
+  $('app').innerHTML=collHead()+body;
+  const ap=$('app');
+  $('ctabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){CV.tab=b.dataset.tab;CV.lim=60;CV.rars=[];rerender()}};
+  if($('bkind'))$('bkind').onclick=e=>{const b=e.target.closest('[data-bk2]');if(b){CV.bkind=b.dataset.bk2;rerender()}};
+  if($('bsort'))$('bsort').onchange=e=>{CV.bsort=e.target.value;rerender()};
+  searchBind('bq','bq');searchBind('cq','q');searchBind('chq','cq');
+  if($('csort'))$('csort').onchange=e=>{CV.sort=e.target.value;rerender()};
+  if($('chsort'))$('chsort').onchange=e=>{CV.csort=e.target.value;rerender()};
+  if($('creg'))$('creg').onchange=e=>{CV.creg=e.target.value;rerender()};
+  if($('cdir'))$('cdir').onclick=()=>{CV.dir*=-1;rerender()};
+  if($('cflags'))$('cflags').onclick=e=>{const b=e.target.closest('[data-flag]');if(b){CV.flags[b.dataset.flag]=!CV.flags[b.dataset.flag];CV.lim=60;rerender()}};
+  if($('recy'))$('recy').onclick=()=>recycleDialog(CARDS,'toute ta collection');
+  bindChips();moreBind();
+  ap.onclick=e=>{
+    if(view!=='collection')return;
+    const fv=e.target.closest('[data-fav]');if(fv){e.stopPropagation();st.fav=st.fav||[];const k=fv.dataset.fav,i=st.fav.indexOf(k);if(i>=0)st.fav.splice(i,1);else st.fav.push(k);save();sfx('click');rerender();return}
+    const w=e.target.closest('[data-wish]');if(w){e.stopPropagation();toggleWish(+w.dataset.wish);rerender();return}
+    const mk=e.target.closest('[data-mkt]');if(mk){MK.q=mk.dataset.mkt;MK.tab='buy';go('marche');return}
+    const b=e.target.closest('[data-bk]');if(b){CV.sel=b.dataset.bk;CV.own='all';CV.rars=[];CV.q='';CV.lim=60;rerender();window.scrollTo(0,0)}
+  };
+};
+function binderView(b){
+  const S=sortedList(b),h=S.filter(owned).length,q=CV.q.trim().toLowerCase(),os=objsOf(b),dups=dupCount(S),rare=S.filter(c=>c.t>=4),rh=rare.filter(owned).length,md=medalOf(S,b.kind==='champ'),val=S.reduce((a,c)=>a+(owned(c)?RAR[c.t].craft:0),0);
+  const idx=new Map(S.map((c,i)=>[c.id,i]));
+  const L=S.filter(c=>passRar(c)&&passQ(c,q)&&(CV.own==='all'||(CV.own==='yes'?owned(c):!owned(c))));
+  const cnt=k=>S.filter(c=>passRar(c)&&(k==='all'||(k==='yes'?owned(c):!owned(c)))).length;
+  const ri=b.kind==='reg'?b.ri:null,M=b.kind==='champ'?mastery(b.ch):null,cover=S.slice().sort((a,c)=>(owned(c)?1:0)-(owned(a)?1:0)||c.t-a.t)[0];
+  const nav=(()=>{if(b.kind==='champ')return '';const all=binderList().filter(x=>x.kind===b.kind),i=all.findIndex(x=>x.k===b.k),nx=all[(i+1)%all.length];return `<button class="ghost lnk" data-bk="${nx.k}">${esc(nx.n)} →</button>`})();
+  $('app').innerHTML=`<div class="bnav"><button class="ghost lnk" id="back">← ${b.kind==='champ'?'Tous les champions':'Tous les classeurs'}</button>${nav}</div>
+  <section class="bhead panel" style="--bimg:url('${splash(cover)}')">
+    <div class="bhimg">${b.kind==='reg'?`<span class="bhcrest">${ART.crest(b.n)}</span>`:b.kind==='champ'?`<img class="bhsq" src="${square(CH[b.ch].dd)}" alt="">`:`<img class="bhart" src="${img(cover)}" alt="">`}</div>
+    <div class="bhinfo"><div class="row" style="gap:10px;align-items:center"><h1>${esc(b.n)}</h1>${b.kind!=='champ'?`<button class="bfav big ${(st.fav||[]).includes(b.k)?'on':''}" data-fav="${b.k}" title="Favori">${(st.fav||[]).includes(b.k)?'★':'☆'}</button>`:''}${md.m>=0?`<span class="mbadge m${md.m}">🏅 ${MED[md.m].k}</span>`:''}</div>
+      <p class="mute small">${b.kind==='reg'?'Extension':b.kind==='line'?'Ligne de skins':`Champion · ${esc(region(S[0]))}`} · ${S.length} cartes</p>
+      <div class="bbar"><span>CLASSEUR</span><span class="pbar"><i style="width:${h/S.length*100}%"></i></span><b>${h}/${S.length}</b></div>
+      ${rare.length?`<div class="bbar"><span>LÉGENDAIRES+</span><span class="pbar rb"><i style="width:${rh/rare.length*100}%"></i></span><b>${rh}/${rare.length}</b></div>`:''}
+      ${M?`<div class="bbar"><span>MAÎTRISE</span><span class="pbar"><i style="width:${M.l/7*100}%"></i></span><b>${mastHTML(M.l)}</b></div>`:''}
+      <p class="small mute">Valeur : <span class="ess"></span> ${fmt(val)} · Doublons : ${fmt(dups)}${ri!=null?` · Boosters ouverts : ${fmt(((st.stats.reg||{})[ri])||0)}`:''}</p>
+      <div class="row" style="gap:10px;flex-wrap:wrap">${ri!=null?`<button class="gold" id="bopen">⚡ Ouvrir un booster ${esc(b.n)}</button>`:''}<button class="ghost" id="brecy" ${dups?'':'disabled'}>♻ Doublons (${fmt(dups)})</button></div></div>
+  </section>
+  ${os.length?`<h3 class="osec">Objectifs <span class="mute small">${os.filter(o=>objState(o)==='done').length}/${os.length} · ${fmt(os.reduce((a,o)=>a+(objState(o)!=='done'?o.ess:0),0))} Essence à gagner</span></h3>
+  <div class="objs" id="objs">${os.map(o=>{const s=objState(o);return `<div class="obj ${s} ${o.t<0?'big':''}" style="--cc:${o.t<0?'#f0d58c':RAR[o.t].c}"><div class="row" style="justify-content:space-between;gap:8px"><span class="otag">${o.t<0?'🏆':gemHTML(o.t,'xs')}${esc(o.label)}</span><span class="orew">${objRew(o)}</span></div><div class="row" style="gap:10px;align-items:center"><span class="pbar"><i style="width:${o.have/o.need*100}%"></i></span><b class="small">${o.have}/${o.need}</b></div>${s==='done'?'<span class="small ok">✔ Récupéré</span>':s==='ready'?`<button class="gold claim" data-obj="${o.id}">Réclamer</button>`:`<button class="lnk small" data-miss="${o.t}">Voir ${o.need-o.have>1?`les ${o.need-o.have} manquantes`:'la manquante'} →</button>`}</div>`}).join('')}</div>`:''}
+  ${ri!=null?`<h3 class="osec">Coffres de progression</h3>${msHTML(ri)}`:''}
+  <div class="ctools" id="cgrid0" style="margin-top:22px"><input id="cq" type="search" placeholder="Chercher une carte…" value="${esc(CV.q)}"><div class="seg" id="cown">${[['all','Toutes'],['yes','Possédées'],['no','Manquantes']].map(([k,n])=>`<button class="${CV.own===k?'on':''}" data-own="${k}">${n} <i>${cnt(k)}</i></button>`).join('')}</div></div>
+  ${chipsHTML(S)}
+  <div class="cgrid2">${L.slice(0,CV.lim).map(c=>cardCell(c,idx.get(c.id))).join('')||'<p class="mute">Aucune carte ne correspond.</p>'}</div>${L.length>CV.lim?`<div class="more"><button class="ghost" id="more">Afficher plus (${fmt(L.length-CV.lim)})</button></div>`:''}`;
+  const ap=$('app');
+  $('back').onclick=()=>{CV.sel=null;CV.q='';CV.rars=[];rerender()};
+  if($('bopen'))$('bopen').onclick=()=>{st.set=ri;st.evOn=0;save();CV.sel=null;go('boosters')};
+  $('brecy').onclick=()=>recycleDialog(S,b.n);
+  $('cown').onclick=e=>{const x=e.target.closest('[data-own]');if(x){CV.own=x.dataset.own;CV.lim=60;rerender()}};
+  searchBind('cq','q');bindChips();moreBind();
+  ap.onclick=e=>{
+    if(view!=='collection')return;
+    const ob=e.target.closest('[data-obj]');if(ob){const o=os.find(x=>x.id===ob.dataset.obj);if(o)claimObj(o,ob);return}
+    const ms=e.target.closest('[data-miss]');if(ms){CV.own='no';const t=+ms.dataset.miss;CV.rars=t>=0?[t]:[];CV.q='';rerender();setTimeout(()=>{const g=$('cgrid0');if(g)g.scrollIntoView({behavior:'smooth'})},50);return}
+    const fv=e.target.closest('[data-fav]');if(fv){st.fav=st.fav||[];const k=fv.dataset.fav,i=st.fav.indexOf(k);if(i>=0)st.fav.splice(i,1);else st.fav.push(k);save();rerender();return}
+    const w=e.target.closest('[data-wish]');if(w){e.stopPropagation();toggleWish(+w.dataset.wish);rerender();return}
+    const nb=e.target.closest('[data-bk]');if(nb){CV.sel=nb.dataset.bk;CV.own='all';CV.rars=[];CV.q='';rerender();window.scrollTo(0,0)}
+  };
+}
+function recycleDialog(scope,label){
+  let keep=1,maxT=3;
+  const calc=()=>{let n=0,e=0;for(const c of scope){const x=owned(c)-keep;if(x>0&&c.t<=maxT&&!(st.vitrine||[]).includes(c.id)){n+=x;e+=x*RAR[c.t].ess*2}}return {n,e}};
+  const draw=()=>{const r=calc();$('rcy').innerHTML=`<h2>Recycler les doublons</h2><p class="mute small">${esc(label)} : tu gardes ${keep} exemplaire${keep>1?'s':''} de chaque carte, tout ce qui dépasse est transformé en Essence bleue. Les cartes de ta vitrine ne sont jamais recyclées.</p>
+    <div class="rrow"><span>Exemplaires à garder</span><button class="ghost sq" data-k="-1">−</button><b>${keep}</b><button class="ghost sq" data-k="1">+</button></div>
+    <div class="rrow"><span>Rareté maximum recyclée</span><select id="rmax">${RAR.map((R,t)=>`<option value="${t}" ${t===maxT?'selected':''}>${R.k}</option>`).join('')}</select></div>
+    <p class="rsum">${r.n?`<b>${fmt(r.n)}</b> carte${r.n>1?'s':''} → <span class="ess"></span> <b>${fmt(r.e)}</b> Essence`:'Rien à recycler avec ces réglages.'}</p>
+    <div class="row"><button class="gold" id="rgo" ${r.n?'':'disabled'}>Recycler</button><button class="ghost" id="rno">Annuler</button></div>`;
+    $('rcy').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{keep=Math.max(1,Math.min(5,keep+(+b.dataset.k)));draw()});
+    $('rmax').onchange=e=>{maxT=+e.target.value;draw()};$('rno').onclick=closeModal;
+    $('rgo').onclick=()=>{const r=calc();if(!r.n)return;for(const c of scope){const x=owned(c)-keep;if(x>0&&c.t<=maxT&&!(st.vitrine||[]).includes(c.id))st.own[c.id]=keep}st.ess+=r.e;st.stats.recy=(st.stats.recy||0)+r.n;save();hud();closeModal();sfx('r3');const h=$('hEss').getBoundingClientRect();burst(h.left,h.top+10,'#3fd0e8',40,120);toast(`${fmt(r.n)} doublons recyclés : +${fmt(r.e)} Essence bleue`);rerender()};
+  };
+  openModal('<div class="rcy" id="rcy"></div>');draw();
+}
 
 /* ================= ARÈNE ================= */
 const lanesOf=c=>[...new Set(champ(c).tags.flatMap(t=>TAGL[t]||[]))].sort();
@@ -987,17 +1142,31 @@ function achHTML(){
   return `<h2 style="margin:32px 0 6px" id="succes">Succès <span class="mute small">${n} / ${ACH.length}</span></h2><div class="bar" style="max-width:360px;margin-bottom:16px"><i style="width:${n/ACH.length*100}%"></i></div>
   ${cats.map(cat=>`<h3 class="achcat">${cat}</h3><div class="achgrid">${ACH.filter(a=>a.cat===cat).map(a=>{const ok=!!st.ach[a.id],[c,g]=ok?[1,1]:a.g();return `<div class="ach ${ok?'ok':''}"><span class="aic">${a.ic}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small>${ok?`<small class="gold-t">Débloqué · +${fmt(a.r)} Essence</small>`:`<div class="bar"><i style="width:${Math.min(100,c/g*100)}%"></i></div><small class="mute">${fmt(Math.min(c,g))} / ${fmt(g)} · +${fmt(a.r)} Essence</small>`}</div></div>`}).join('')}</div>`).join('')}`;
 }
+
+function cobjHTML(){
+  const all=allObjs(),rdy=all.filter(o=>objState(o)==='ready'),near=all.filter(o=>objState(o)==='lock'&&o.have>0).sort((a,b)=>(a.need-a.have)-(b.need-b.have)||b.have/b.need-a.have/a.need).slice(0,8),last=all.filter(o=>objState(o)==='done').sort((a,b)=>st.cobj[b.id]-st.cobj[a.id]).slice(0,6),done=all.length-all.filter(o=>objState(o)!=='done').length;
+  const row=(o,s)=>`<div class="obj ${s} ${o.t<0?'big':''}" style="--cc:${o.t<0?'#f0d58c':RAR[o.t].c}"><div class="row" style="justify-content:space-between;gap:8px"><span class="otag">${o.t<0?'🏆':gemHTML(o.t,'xs')}${esc(o.label)}</span><span class="orew">${objRew(o)}</span></div><button class="lnk" data-cbk="${o.b.k}" style="justify-self:start;font-size:14px!important;color:var(--ink)!important">${esc(o.b.n)} →</button><div class="row" style="gap:10px;align-items:center"><span class="pbar"><i style="width:${o.have/o.need*100}%"></i></span><b class="small">${o.have}/${o.need}</b></div>${s==='ready'?`<button class="gold claim" data-cobj="${o.id}">Réclamer</button>`:s==='done'?'<span class="small ok">✔ Récupéré</span>':`<span class="small mute">Il en manque ${o.need-o.have}</span>`}</div>`;
+  return `<h2 style="margin:32px 0 6px">Objectifs de collection <span class="mute small">${done} / ${all.length}</span></h2><p class="mute small" style="max-width:760px">Réunis toutes les cartes d'une rareté dans une région ou une ligne de skins, puis le classeur complet : chaque objectif rapporte de l'Essence, et les plus durs de l'énergie ou un œuf.</p>
+  ${rdy.length?`<h3 class="osec">À réclamer (${rdy.length})</h3><div class="objs">${rdy.slice(0,12).map(o=>row(o,'ready')).join('')}</div>`:''}
+  <h3 class="osec">Presque complets</h3><div class="objs">${near.map(o=>row(o,'lock')).join('')||'<p class="mute">Ouvre des boosters pour commencer.</p>'}</div>
+  ${last.length?`<h3 class="osec">Derniers objectifs atteints</h3><div class="objs">${last.map(o=>row(o,'done')).join('')}</div>`:''}`;
+}
 VIEWS.missions=()=>{
   const ti=tierOf(st.rank.s),d=dailyState();
   $('app').innerHTML=`<div class="view-head"><div><h1>Missions</h1><p>Les missions de rang débloquent ta promotion vers le palier suivant de l'Arène. Les quêtes du jour se renouvellent à minuit.</p></div><a class="ghost achlink" href="#missions" onclick="document.getElementById('succes').scrollIntoView({behavior:'smooth'});return false">🏅 Succès ${ACH.filter(a=>(st.ach||{})[a.id]).length}/${ACH.length}</a></div>
   <h2 style="margin-bottom:12px">Quêtes du jour</h2>
-  <div class="daily">${d.ids.map(id=>{const q=DAILY.find(x=>x.id===id),p=Math.min(d.prog[q.k]||0,q.n),ok=p>=q.n,cl=d.claimed[id];return `<div class="mis ${cl?'done':''}"><span class="ck">${cl?'✓':''}</span><div><b>${esc(q.txt)}</b><div class="small mute">+120 Essence · +1 énergie · +30 XP partenaire</div></div>${ok&&!cl?`<button class="gold claim" data-d="${id}">Réclamer</button>`:`<span class="pr">${p}/${q.n}</span>`}<div class="bar mbar"><i style="width:${p/q.n*100}%"></i></div></div>`}).join('')}</div>
+  <div class="daily">${d.ids.map(id=>{const q=DAILY.find(x=>x.id===id),p=Math.min(d.prog[q.k]||0,q.n),ok=p>=q.n,cl=d.claimed[id];return `<div class="mis ${cl?'done':''}"><span class="ck">${cl?'✓':''}</span><div><b>${esc(q.txt)}</b><div class="small mute">+120 Essence · +1 énergie · +30 XP compagnon</div>${!d.rr&&!cl&&!ok?`<button class="lnk small rr" data-rr="${id}">↻ Changer cette quête</button>`:''}</div>${ok&&!cl?`<button class="gold claim" data-d="${id}">Réclamer</button>`:`<span class="pr">${p}/${q.n}</span>`}<div class="bar mbar"><i style="width:${p/q.n*100}%"></i></div></div>`}).join('')}</div>
+  ${(()=>{const all=d.ids.every(id=>d.claimed[id]);return `<div class="dchest ${d.chest?'done':all?'ready':''}"><span class="dci">🎁</span><div><b>Coffre du jour</b><div class="small mute">${d.chest?'Ouvert ! Reviens demain pour trois nouvelles quêtes.':all?'Tes trois quêtes sont terminées : ouvre-le !':`Termine les trois quêtes pour l'ouvrir (${d.ids.filter(id=>d.claimed[id]).length}/3).`} · +2 énergie · +200 Essence</div></div>${all&&!d.chest?'<button class="gold claim" id="dchest">Ouvrir</button>':''}</div>`})()}
   <h2 style="margin:32px 0 12px">Missions de rang</h2>
   <div class="tiers">${TIERS.map((T,t)=>{const lock=t>ti;return `<div class="panel tier ${lock?'locked':''}"><div class="emb">${emblem(t)}</div><div><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="font-size:20px">${T.n}</h3><span class="small mute">${lock?'🔒 Atteins ce palier pour débloquer':tierDone(t)?'✔ Promotion débloquée':`${MIS[t].filter(misDone).length}/3 · requis pour la promotion`}</span></div>
-    <div class="mlist">${MIS[t].map((m,i)=>{const [a,b]=misProg(m),ok=a>=b,cl=st.claimed[t+'-'+i];return `<div class="mis ${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><div>${lock&&m.t==='card'?'Trouve une carte secrète…':misText(m)}<div class="small mute">+${misReward(t)} Essence</div></div>${!lock&&ok&&!cl?`<button class="gold claim" data-m="${t}-${i}">Réclamer</button>`:`<span class="pr">${cl?'Réclamée':`${fmt(Math.min(a,b))}/${fmt(b)}`}</span>`}${!ok?`<div class="bar mbar"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`:''}</div>`}).join('')}</div></div></div>`}).join('')}</div>${achHTML()}`;
+    <div class="mlist">${MIS[t].map((m,i)=>{const [a,b]=misProg(m),ok=a>=b,cl=st.claimed[t+'-'+i];return `<div class="mis ${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><div>${lock&&m.t==='card'?'Trouve une carte secrète…':misText(m)}<div class="small mute">+${misReward(t)} Essence</div></div>${!lock&&ok&&!cl?`<button class="gold claim" data-m="${t}-${i}">Réclamer</button>`:`<span class="pr">${cl?'Réclamée':`${fmt(Math.min(a,b))}/${fmt(b)}`}</span>`}${!ok?`<div class="bar mbar"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`:''}</div>`}).join('')}</div></div></div>`}).join('')}</div>${cobjHTML()}${achHTML()}`;
   $('app').onclick=e=>{
     if(view!=='missions')return;
+    const co=e.target.closest('[data-cobj]');if(co){const o=allObjs().find(x=>x.id===co.dataset.cobj);if(o)claimObj(o,co);return}
+    const cb=e.target.closest('[data-cbk]');if(cb){CV.sel=cb.dataset.cbk;CV.own='all';CV.rars=[];CV.q='';go('collection');window.scrollTo(0,0);return}
     const b=e.target.closest('[data-m]');if(b){st.claimed[b.dataset.m]=1;st.ess+=misReward(+b.dataset.m.split('-')[0]);save();sfx('level');const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top,'#f0d58c',18,90);toast('Récompense récupérée !');rerender()}
+    const rr=e.target.closest('[data-rr]');if(rr){const d=dailyState();if(d.rr)return;const used=d.ids.map(i=>DAILY.find(x=>x.id===i).k),alt=DAILY.filter(x=>!used.includes(x.k));if(!alt.length)return;const nq=pick(alt);d.ids=d.ids.map(i=>i===rr.dataset.rr?nq.id:i);d.rr=1;save();sfx('click');toast(`Nouvelle quête : ${nq.txt}`);rerender();return}
+    if(e.target.closest('#dchest')){const d=dailyState();if(d.chest||!d.ids.every(id=>d.claimed[id]))return;d.chest=1;st.bonus+=2;st.ess+=200;save();hud();sfx('r4');haptic([30,40,80]);const r=$('dchest').getBoundingClientRect();burst(r.left+r.width/2,r.top,'#f0d58c',50,180);confetti('#f0d58c',40);toast('Coffre du jour : +2 énergie · +200 Essence');rerender();return}
     const q=e.target.closest('[data-d]');if(q){const d=dailyState();d.claimed[q.dataset.d]=1;st.ess+=120;st.bonus+=1;addXP(30);save();sfx('level');toast('+120 Essence · +1 énergie');rerender()}
   };
 };
@@ -1009,7 +1178,7 @@ const myPseudo=()=>st.pseudo||(USER&&pseudoOf(USER))||'Invocateur';
 const priceHint=c=>Math.max(10,Math.round(RAR[c.t].craft*.6/10)*10);
 const errMsg=e=>{const m=(e&&e.message)||String(e);return /indisponible|introuvable|limite|connexion|toi-même/.test(m)?m.replace(/^.*?:\s*/,''):'Le serveur ne répond pas, réessaie.'};
 function ownDec(id){st.own[id]=(st.own[id]||0)-1;if(st.own[id]<=0){delete st.own[id];st.team=st.team.map(x=>x===id?0:x);st.vitrine=(st.vitrine||[]).filter(x=>x!==id)}}
-function ownInc(id){if(!BYID[id])return;const isNew=!owned(BYID[id]);st.own[id]=(st.own[id]||0)+1;if(isNew){st.stats.news++;bump('new')}}
+function ownInc(id){if(!BYID[id])return;const isNew=!owned(BYID[id]);st.own[id]=(st.own[id]||0)+1;markGot(id);if(isNew){st.stats.news++;bump('new')}}
 let MKT=null;
 async function mkCollect(){
   if(!SB||!USER)return;
@@ -1109,6 +1278,33 @@ function tradeDialog(c){
     ownDec(c.id);save();closeModal();rerender();sfx('r2');toast(`Proposition envoyée à ${to}. Ta carte est réservée en attendant sa réponse.`);MK.trades=null;mkLoad(true)};
 }
 
+
+/* ================= BANNIÈRE D'ÉVÉNEMENT & CADEAUX ================= */
+function annBar(){
+  let el=$('ann');const E=typeof curEvent==='function'&&curEvent();
+  document.body.classList.remove('hasann');
+  if(!E||!CARDS.length||document.body.classList.contains('gated')||(st.annX===E.key)||view==='boosters'&&st.evOn){if(el)el.remove();return}
+  document.body.classList.add('hasann');setTimeout(()=>{const e=$('ann');if(e)document.body.style.setProperty('--annb',Math.round(e.getBoundingClientRect().bottom)+'px')},60);
+  if(!el){el=document.createElement('div');el.id='ann';el.className='ann';$('top').after(el)}
+  el.classList.toggle('mini',innerWidth<760);
+  el.innerHTML=`<span class="annt">${evLeft(E)}</span><span class="annm">★ <b>Événement ${esc(E.name)}</b><span class="annl"> : 2 cartes de la ligne dans chaque booster événement, et 3 défis à réussir.</span></span><button class="gold" id="annGo">Ouvrir<span class="annl"> des boosters</span> →</button><button class="annx" id="annX" aria-label="Masquer">✕</button>`;
+  $('annGo').onclick=()=>{st.evOn=1;save();go('boosters')};$('annX').onclick=()=>{st.annX=E.key;save();el.remove();document.body.classList.remove('hasann')};
+}
+setInterval(()=>{const t=document.querySelector('#ann .annt'),E=typeof curEvent==='function'&&curEvent();if(t&&E)t.textContent=evLeft(E)},30e3);
+/* cadeau surprise : apparaît de temps en temps, à attraper avant qu'il ne s'envole */
+let GIFT=null;
+function giftSpawn(){
+  const d=today();st.gifts=st.gifts&&st.gifts.d===d?st.gifts:{d,n:0};
+  if(st.gifts.n>=6||document.hidden||document.body.classList.contains('gated')||$('modal').classList.contains('on')||($('reveal')&&$('reveal').classList.contains('on'))||(MATCH&&MATCH.stage!=='end')){giftLater();return}
+  const g=document.createElement('button');g.className='gift';g.setAttribute('aria-label','Un cadeau ! Attrape-le');g.innerHTML='<span>🎁</span>';
+  g.style.left=(8+Math.random()*78)+'vw';g.style.top=(22+Math.random()*58)+'vh';document.body.appendChild(g);GIFT=g;sfx('click');
+  g.onclick=()=>{const r=g.getBoundingClientRect(),x=Math.random();let txt;
+    if(x<.2){st.bonus+=1;txt='+1 énergie'}else if(x<.28){chState().eggs++;txt='un œuf de compagnon !'}else{const e=[30,50,80,120,200][Math.floor(Math.random()*5)];st.ess+=e;txt=`+${e} Essence bleue`}
+    st.gifts.n++;st.stats.gifts=(st.stats.gifts||0)+1;save();hud();sfx('r3');haptic([20,30,50]);burst(r.left+r.width/2,r.top+r.height/2,'#f0d58c',36,140);toast(`Cadeau attrapé : ${txt}`);g.remove();GIFT=null;giftLater()};
+  setTimeout(()=>{if(GIFT===g){g.classList.add('bye');setTimeout(()=>g.remove(),600);GIFT=null;giftLater()}},22e3);
+}
+function giftLater(){setTimeout(giftSpawn,(5+Math.random()*7)*60e3)}
+setTimeout(giftLater,2e3);
 /* ================= APPLI INSTALLABLE ================= */
 let DEFER=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;if(view==='jeux')rerender()});
@@ -1304,8 +1500,8 @@ function hideGate(quiet){
   setTimeout(()=>{g.hidden=true;g.classList.remove('out');g.innerHTML='';document.body.classList.remove('gated');clearInterval(showGate.t);afterGate()},700);
 }
 let STARTED=false;
-function afterGate(){if(STARTED)return;STARTED=true;Promise.resolve(USER&&PULL).then(()=>{rerender();checkUnlocks();if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
-if(location.hostname==='localhost')window.__hx={get st(){return st},get BYID(){return BYID},get CARDS(){return CARDS},get REV(){return REV},get MATCH(){return MATCH},get f(){return {maxE,essFor,pityN,maxT,eReg,chB}}};
+function afterGate(){if(STARTED)return;STARTED=true;setTimeout(annBar,800);Promise.resolve(USER&&PULL).then(()=>{rerender();checkUnlocks();if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
+if(location.hostname==='localhost')window.__hx={get st(){return st},get BYID(){return BYID},get CARDS(){return CARDS},get REV(){return REV},get MATCH(){return MATCH},get f(){return {maxE,essFor,pityN,maxT,eReg,chB,allObjs,objState,medalsAll}}};
 function startApp(){
   let tries=0;const go2=()=>{if(SB&&!AUTH_READY&&tries++<30){setTimeout(go2,100);return}
     if(SB&&!USER&&!st.guest)showGate();else hideGate(true)};go2();
