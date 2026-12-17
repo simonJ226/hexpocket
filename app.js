@@ -294,7 +294,7 @@ function openModal(html,wide){$('mbox').className='mbox'+(wide?' wide':'');$('mb
 function closeModal(){$('modal').classList.remove('on');$('mbox').innerHTML=''}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 
-function showCard(id){
+function showCard(id){if(st.tut&&owned(BYID[id]))st.tut.seen=1;
   const c=BYID[id],n=owned(c),R=RAR[c.t];
   if(!DESC){loadDesc().then(()=>{if(!$('modal').classList.contains('on'))return;showCard(id)})}
   openModal(`<div class="detail"><div>${cardHTML(c,{eager:1,live:1,ghost:1})}<a class="btnlink ghost" style="margin-top:12px;justify-content:center" href="${splash(c)}" target="_blank" rel="noopener">Voir le splash art ↗</a></div><div>
@@ -313,7 +313,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest){co
 /* ================= HUD & ROUTER ================= */
 function hud(){
   regen();
-  $('hEn').textContent=energy();
+  $('hEn').innerHTML=`${st.en}<small>/${maxE()}</small>${st.bonus?`<em>+${st.bonus}</em>`:''}`;
+  guideTick();
   $('hEss').textContent=fmt(st.ess);
   $('hRank').innerHTML=emblem(tierOf(st.rank.s))+`<span>${rankLabel(st.rank.s)}</span>`;
   $('mDot').classList.toggle('on',unclaimed()>0||objReady());
@@ -330,6 +331,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 $('hMute').onclick=()=>{st.mute=!st.mute;save();hud();sfx('click')};
 $('hBell').onclick=()=>{sfx('click');bellOpen()};
+$('hEn').parentNode.onclick=()=>{sfx('click');energyModal()};$('hEn').parentNode.title='Énergie : 1 booster = 1 énergie. Clique pour les détails.';
 
 /* ================= BOOSTERS ================= */
 function packHTML(ri,id){
@@ -384,10 +386,11 @@ VIEWS.boosters=()=>{
     ${E?evBtn(E,evOn):''}<div class="setgrid" id="sets">${REG.map((x,i)=>{const h=BYREG[i].filter(owned).length,C=ART.colors(x);return `<button class="setbtn" aria-pressed="${!evOn&&i===ri}" data-s="${i}"><span class="sic" style="background:linear-gradient(135deg,${C.bg[0]},${C.bg[1]})">${ART.crest(x)}</span><div><span>${esc(x)}${master(i)?' <i class="crown" title="Maître de région">♛</i>':''}</span><small>${h}/${BYREG[i].length}</small></div></button>`}).join('')}</div>
     <div class="panel" style="display:grid;gap:14px">
       <div class="row" style="justify-content:space-between"><div><h2>${esc(r)}</h2><p class="mute small">${evOn?`Événement · ${have}/${cards.length} cartes de la ligne · 2 cartes de la ligne par booster · <span id="evT">${evLeft(E)}</span>`:`${have}/${cards.length} cartes · 6 cartes · 1 Épique ou mieux garantie`}</p></div><div class="bar" style="width:140px"><i style="width:${have/cards.length*100}%"></i></div></div>
-      <div><div class="row small" style="justify-content:space-between"><b>${e} énergie${st.bonus?` <span class="mute">(dont ${st.bonus} bonus)</span>`:''}</b><span class="mute" id="enNext"></span></div>
-      <div class="energy">${Array.from({length:maxE()},(_,i)=>`<i class="${i<st.en?'on':''}"></i>`).join('')}</div></div>
+      <div><div class="row small" style="justify-content:space-between"><b>⚡ Énergie ${st.en}/${maxE()}${st.bonus?` <span class="enb">+${st.bonus} bonus</span>`:''}</b><span class="mute" id="enNext"></span></div>
+      <div class="energy">${Array.from({length:maxE()},(_,i)=>`<i class="${i<st.en?'on':''}"></i>`).join('')}${Array.from({length:Math.min(st.bonus,20)},()=>'<i class="bon"></i>').join('')}</div>
+      <p class="small mute enhelp">1 booster = 1 énergie · +1 toutes les ${Math.round(eReg()/6e4)} min, même jeu fermé · <button class="lnk small" id="enInfo">Comment ça marche ?</button></p></div>
       <div class="pity"><span>Légendaire ou mieux garantie dans <b>${pityN()-st.pity}</b> booster${pityN()-st.pity>1?'s':''}</span><div class="bar"><i style="width:${st.pity/pityN()*100}%;background:linear-gradient(90deg,#9b5cff,#d79bff)"></i></div></div>
-      <div class="row"><button class="gold big" id="open1" style="flex:1" ${e<1?'disabled':''}>Ouvrir <small>(Espace)</small></button><button class="ghost" id="openAll" ${e<2?'disabled':''}>Tout ouvrir (${e})</button></div>
+      <div class="row"><button class="gold big${e<1?' empty':''}" id="open1" style="flex:1">${e<1?`Recharge en cours… <small id="o1t"></small>`:'Ouvrir <small>(Espace)</small>'}</button><button class="ghost" id="openAll" ${e<2?'disabled':''}>Tout ouvrir (${e})</button></div>
       ${pin?`<div class="pinned">📌 <b>Mission ${esc(TIERS[ti].n)}</b> · ${misText(pin)} <span class="mute">(${misProg(pin).join('/')})</span></div>`:''}
       ${evOn?evQuests(E):''}
       <details><summary class="small mute" style="cursor:pointer">Contenu et taux de ce booster</summary><div class="rates" style="margin-top:10px">${[[0,'≈ 20 %',20],[1,'≈ 55 %',55],[2,'≈ 3 %',4],[3,'1 garantie',100],[4,'≈ 1 sur 5',20],[5,'≈ 1 sur 15',7],[6,'≈ 1 sur 65',2],[7,'≈ 1 sur 170',1],[8,'≈ 1 sur 330',1]].map(([t,l,w])=>`<div><span style="width:120px" class="row" >${gemHTML(t,'xs')}${RAR[t].k}</span><b><i style="width:${w}%;background:${RAR[t].c}"></i></b><span class="mute" style="width:80px;text-align:right">${l}</span></div>`).join('')}
@@ -399,13 +402,13 @@ VIEWS.boosters=()=>{
   $('sets').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){st.set=+b.dataset.s;st.evOn=0;save();sfx('click');rerender()}};
   if($('evb'))$('evb').onclick=()=>{st.evOn=st.evOn?0:1;save();sfx('click');rerender()};
   if($('evq'))$('evq').onclick=ev=>{const b=ev.target.closest('[data-eq]');if(b)evClaim(E,+b.dataset.eq,b)};
-  $('open1').onclick=()=>openPacks(1);$('openAll').onclick=()=>openPacks(energy());
+  $('open1').onclick=()=>openPacks(1);$('enInfo').onclick=energyModal;$('openAll').onclick=()=>openPacks(energy());
   $('pack').onclick=()=>openPacks(1);$('pack').onkeydown=ev=>{if(ev.key==='Enter')openPacks(1)};
   tilt($('pack'));
   if(a){const c=cqCur(),tips=[`Je sens quelque chose de rare dans ${r}…`,`Encore un ? Allez !`,`Plus que ${pityN()-st.pity} avant la Légendaire assurée.`,`Mon bonus : ${CBT[CHK[a].b].d(bval(a))}.`,...(chState().eggs?['Un œuf t\'attend dans l\'onglet Partenaire !']:[])];if(c&&c.q&&!c.locked)tips.push(`Ma quête : ${c.q.txt} (${c.p}/${c.q.n})`);if(c&&c.ok)tips.push('Ma quête est terminée, viens réclamer !');$('bubble').textContent=pick(tips)}
   tickEn();
 };
-function tickEn(){const ev=$('evT'),E0=ev&&curEvent();if(E0)ev.textContent=evLeft(E0);const el=$('enNext');if(!el)return;el.textContent=st.en<maxE()?`+1 dans ${mmss(eReg()-(Date.now()-st.enT))}`:'Énergie pleine'}
+function tickEn(){const ev=$('evT'),E0=ev&&curEvent();if(E0)ev.textContent=evLeft(E0);const el=$('enNext');if(!el)return;el.textContent=st.en<maxE()?`+1 dans ${mmss(eReg()-(Date.now()-st.enT))} · pleine dans ${dur(fullIn())}`:'Réserve pleine : ouvre des boosters !';const o=$('o1t');if(o)o.textContent=`+1 dans ${mmss(eReg()-(Date.now()-st.enT))}`}
 
 function rollTier(slot,force){
   const x=Math.random();let t;
@@ -428,7 +431,7 @@ let REV={pull:[],i:0,multi:false,state:'up'};
 let HAPT=0;const haptic=p=>{try{if(st.novib||!navigator.vibrate)return;const now=Date.now();if(now-HAPT<120)return;HAPT=now;navigator.vibrate(p)}catch(e){}};
 function shake(k=1){if(reduced())return;const r=$('reveal'),el=(r&&r.classList.contains('on')&&($('stage')||r.querySelector('.mvp')||r.querySelector('.grid6')))||document.querySelector('.packzone')||$('app');if(!el)return;el.classList.remove('shk1','shk2','shk3');void el.offsetWidth;el.classList.add('shk'+k);setTimeout(()=>el.classList.remove('shk'+k),700)}
 function openPacks(n){
-  regen();n=Math.min(n,energy());if(n<1){toast("Plus d'énergie ! Elle se recharge toute seule.");return}
+  regen();n=Math.min(n,energy());if(n<1){energyModal();return}
   if(REV.opening)return;REV.opening=true;
   const pk=$('pack'),pull=[];
   const evp=st.evOn&&curEvent()?'ev':st.set;for(let k=0;k<n;k++){useEnergy();if(evp!=='ev'){st.stats.reg=st.stats.reg||{};st.stats.reg[evp]=(st.stats.reg[evp]||0)+1}for(const c of drawPack(evp)){const isNew=!owned(c);st.own[c.id]=(st.own[c.id]||0)+1;markGot(c.id);const bu=mxUp(c.id);st.ess+=essFor(c,isNew);if(isNew){bump('new');st.stats.news++}if(c.t>=3)bump('epic');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;pull.push({c,isNew,n:st.own[c.id],bu})}}
@@ -1258,6 +1261,94 @@ function bellOpen(){let el=$('bellp');if(el){el.remove();return}
   el.onclick=e=>{if(e.target.id==='bClr'){st.notif=[];save();el.remove();bellOpen();return}const b=e.target.closest('.bpi');if(b){el.remove();if(b.dataset.v)go(b.dataset.v)}};
   setTimeout(()=>document.addEventListener('pointerdown',function f(e){if(!el.contains(e.target)&&e.target.closest('#hBell')==null){el.remove();document.removeEventListener('pointerdown',f)}}),0)}
 
+
+/* ================= ÉNERGIE EXPLIQUÉE ================= */
+const fullIn=()=>{regen();const M=maxE();if(st.en>=M)return 0;return (M-st.en-1)*eReg()+(eReg()-(Date.now()-st.enT))};
+const dur=ms=>{const m=Math.ceil(ms/6e4);return m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+String(m%60).padStart(2,'0'):''}`};
+function energyModal(){regen();const M=maxE(),d=dailyState(),dq=d.ids.filter(id=>d.claimed[id]).length,o=allObjs().filter(x=>objState(x)==='ready').length;
+  const way=(ic,t,st_,v)=>`<button class="eway" ${v?`data-ev="${v}"`:''}><span>${ic}</span><div><b>${t}</b><small>${st_}</small></div>${v?'<i>→</i>':''}</button>`;
+  openModal(`<div class="enm"><div class="enh"><span class="bolt big"></span><div><div class="small mute" style="letter-spacing:.15em;text-transform:uppercase">Ton énergie</div><h2>${st.en} / ${M}${st.bonus?` <span class="enb">+${st.bonus} bonus</span>`:''}</h2></div></div>
+   <div class="energy">${Array.from({length:M},(_,i)=>`<i class="${i<st.en?'on':''}"></i>`).join('')}${Array.from({length:Math.min(st.bonus,20)},()=>'<i class="bon"></i>').join('')}</div>
+   <p class="enr">${st.en>=M?'<b>Réserve pleine.</b> Ouvre des boosters, sinon la recharge est perdue !':`Prochaine énergie dans <b id="emNext">${mmss(eReg()-(Date.now()-st.enT))}</b> · réserve pleine dans <b>${dur(fullIn())}</b>`}</p>
+   <div class="enrules">
+    <div><span>📦</span><p><b>1 booster = 1 énergie.</b> C'est la seule limite d'ouverture.</p></div>
+    <div><span>⏱</span><p><b>+1 énergie toutes les ${Math.round(eReg()/6e4)} minutes</b>, même quand le jeu est fermé, jusqu'à ${M}. Soit environ ${Math.round(60/(eReg()/6e4))} boosters par heure.</p></div>
+    <div><span>⚠</span><p><b>Au maximum, la recharge s'arrête.</b> Reviens au moins toutes les ${dur(M*eReg())} pour ne rien gaspiller.</p></div>
+    <div><span class="bolt bonus"></span><p><b>L'énergie bonus</b> (violette) dépasse le maximum et ne disparaît jamais. Elle est utilisée en premier.</p></div>
+   </div>
+   <h3 style="margin:6px 0 2px">Gagner plus d'énergie</h3>
+   <div class="eways">
+    ${way('☀','Quêtes du jour',`${dq}/3 réclamées · +1 énergie chacune`,'missions')}
+    ${way('🎁','Coffre du jour',d.chest?'Déjà ouvert aujourd\'hui':'Les 3 quêtes terminées · +2 énergie','missions')}
+    ${way('📅','Connexion quotidienne',`Jour ${st.streak||1}/7 · jusqu'à +8 énergie`,'')}
+    ${way('🏅','Objectifs de collection',o?`${o} à réclamer maintenant !`:'Énergie sur les objectifs Légendaire et plus','collection')}
+    ${way('⭐','Évolue tes compagnons','Toutes les 3 étoiles : +1 énergie max','partenaire')}
+    ${way('✨','Cadeaux surprises','Un 🎁 apparaît parfois à l\'écran : attrape-le !','')}
+   </div>
+   <button class="gold" id="emOk" style="width:100%">Compris</button></div>`);
+  $('emOk').onclick=closeModal;$('mbox').querySelector('.eways').onclick=e=>{const b=e.target.closest('[data-ev]');if(b){closeModal();go(b.dataset.ev)}};
+  const t=setInterval(()=>{const x=$('emNext');if(!x){clearInterval(t);return}regen();x.textContent=mmss(eReg()-(Date.now()-st.enT))},1000)}
+
+/* ================= TUTORIEL & GUIDE DU DÉBUTANT ================= */
+const TUTS=()=>[
+ {ic:'🃏',h:'Collectionne tous les skins',p:`Chaque booster contient <b>6 cartes</b> : des skins de League of Legends rangés par région. Le but : remplir tes <b>classeurs</b> (${fmt(CARDS.length)} cartes à trouver) et décrocher médailles et récompenses.`},
+ {ic:'⚡',h:'L\'énergie, ta limite d\'ouverture',p:`Un booster coûte <b>1 énergie</b>. Elle se recharge toute seule : <b>+1 toutes les 6 minutes</b>, même jeu fermé, jusqu'à 10. Les quêtes, coffres et cadeaux donnent de l'<b>énergie bonus</b> en plus.`},
+ {ic:'⚔',h:'Tes cartes se battent',p:`Dans l'<b>Arène</b>, compose une équipe de 5 cartes (une par poste) et affronte des adversaires pour grimper de <b>Fer à Challenger</b>. Plus tes cartes sont rares, plus elles frappent fort.`},
+ {ic:'💎',h:'Rien ne se perd',p:`Les doublons rapportent de l'<b>Essence bleue</b> et font monter le <b>contour</b> du skin. L'Essence sert à fabriquer les cartes qui te manquent, à acheter au <b>Marché</b> et à nourrir ton <b>compagnon</b>.`}];
+function tutorial(first){let i=0;const TT=TUTS();
+  const draw=()=>{const T=TT[i];openModal(`<div class="tuto"><div class="tdots">${TT.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><div class="tic">${T.ic}</div><h2>${T.h}</h2><p>${T.p}</p>
+    ${i===TT.length-1&&first?'<p class="small mute">Cadeau de bienvenue : 300 Essence et 3 énergies bonus. Le Guide du débutant (en bas à gauche) t\'accompagne pas à pas.</p>':''}
+    <div class="row" style="justify-content:space-between;width:100%">${i?'<button class="ghost" id="tPrev">←</button>':'<span></span>'}<button class="gold big" id="tNext">${i<TT.length-1?'Suivant':first?'Ouvrir mon premier booster':'Compris'}</button></div>
+    ${first&&SB&&!USER&&i===TT.length-1?'<button class="lnk small" id="tAcc">Créer un compte pour sauvegarder ma progression</button>':''}</div>`);
+    if($('tPrev'))$('tPrev').onclick=()=>{i--;draw()};
+    $('tNext').onclick=()=>{if(i<TT.length-1){i++;sfx('click');draw();return}fin()};
+    if($('tAcc'))$('tAcc').onclick=()=>{fin(1)}};
+  const fin=acc=>{if(first){st.seen=true;st.gift=today();save()}closeModal();if(acc)account();else{if(first)go('boosters');setTimeout(flushUnlocks,300)}guideDraw()};
+  draw()}
+const GSTEPS=[
+ {k:'open',t:'Ouvre ton premier booster',d:'Touche le booster sur la page Boosters. Ça coûte 1 énergie ⚡.',v:'boosters',sel:'#pack',r:{en:1},ok:()=>st.stats.open>=1},
+ {k:'see',t:'Inspecte une carte',d:'Dans ta Collection, touche une carte pour voir sa fiche, son contour et sa puissance.',v:'collection',sel:'.card:not(.ghost)',r:{ess:100},ok:()=>!!(st.tut&&st.tut.seen)},
+ {k:'buddy',t:'Choisis ton compagnon',d:'Ouvre 3 boosters, puis va dans Partenaire : il te donne un bonus permanent.',v:'partenaire',sel:'.chibi,.egg,[data-starter]',r:{ess:150},ok:()=>!!chA()},
+ {k:'team',t:'Compose ton équipe',d:'Dans l\'Arène, clique sur « Équipe auto » pour placer tes 5 meilleures cartes.',v:'arena',sel:'#auto',r:{ess:100},ok:()=>st.team.every(Boolean)},
+ {k:'match',t:'Joue ton premier match classé',d:'Lance une partie, choisis tes tactiques et détruis le Nexus adverse.',v:'arena',sel:'#play',r:{en:2},ok:()=>st.stats.games>=1},
+ {k:'daily',t:'Réclame une quête du jour',d:'Trois quêtes chaque jour, chacune donne de l\'énergie. Les trois = un coffre.',v:'missions',sel:'.daily .claim,.daily',r:{ess:150},ok:()=>Object.keys(dailyState().claimed).length>0||!!(st.tut&&st.tut.dq)},
+ {k:'wish',t:'Repère une carte qui te manque',d:'Dans un classeur, les cartes manquantes sont en fantôme. Touche le ♡ pour l\'ajouter à tes recherches.',v:'collection',sel:'.wish,[data-bk]',r:{ess:150},ok:()=>(st.wish||[]).length>0||Object.keys(st.cobj||{}).length>0},
+ {k:'market',t:'Fais un tour au Marché',d:'Achète les cartes qui te manquent aux autres joueurs, ou vends tes doublons.',v:'marche',sel:'',r:{ess:100},ok:()=>!!(st.tut&&st.tut.mk)}];
+const GFIN={en:3,ess:500};
+function guideState(){if(!st.tut){st.tut={done:{}};if(st.seen&&st.stats.open>40)st.tut.off=1}st.tut.done=st.tut.done||{};return st.tut}
+const gCur=()=>{const g=guideState();return GSTEPS.find(x=>!g.done[x.k])};
+const rewTxt=r=>[r.ess?`+${r.ess} Essence`:'',r.en?`+${r.en} énergie`:''].filter(Boolean).join(' · ');
+let GREADY=false;
+function guideTick(){if(!GREADY)return;const g=guideState();if(g.off||g.fin||!st.seen)return;let ch=false;
+  for(const x of GSTEPS){if(g.done[x.k])continue;if(x.ok()){g.done[x.k]=Date.now();if(x.r.ess)st.ess+=x.r.ess;if(x.r.en)st.bonus+=x.r.en;ch=true;setTimeout(()=>{toast(`Guide ✔ ${x.t} : ${rewTxt(x.r)}`);sfx('level')},400)}}
+  if(!gCur()&&!g.fin){g.fin=Date.now();st.ess+=GFIN.ess;st.bonus+=GFIN.en;ch=true;setTimeout(()=>{openModal(`<div class="tuto"><div class="tic">🎓</div><h2>Guide terminé !</h2><p>Tu connais maintenant tout HexPocket. Bonus de fin : <b>${rewTxt(GFIN)}</b>.</p><p class="small mute">Prochains objectifs : remplir tes classeurs, monter en rang chaque saison, et faire grimper les contours de tes skins préférés.</p><button class="gold big" onclick="closeModal()">Merci !</button></div>`);confetti('#c8aa6e',60);sfx('r4')},900)}
+  if(ch){save();setTimeout(hud,0)}const sig=[view,Object.keys(g.done).length,g.min,g.off,g.fin,!!st.seen,document.body.classList.contains('gated')].join();if(sig!==GSIG||ch){GSIG=sig;guideDraw()}else guideCoach()}
+let GSIG='';
+function guideDraw(){if(!GREADY)return;let el=$('guide');const g=guideState(),x=gCur();
+  document.querySelectorAll('.coachx').forEach(n=>n.classList.remove('coachx'));
+  if(g.off||g.fin||!x||!st.seen||document.body.classList.contains('gated')){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='guide';el.className='guide';document.body.appendChild(el)}
+  const n=Object.keys(g.done).length;el.classList.toggle('min',!!g.min);
+  el.innerHTML=g.min?`<button class="gpill" id="gMax">🎓 Guide ${n}/${GSTEPS.length}</button>`:`<div class="gh"><b>🎓 Guide du débutant</b><span>${n}/${GSTEPS.length}</span><button class="gx" id="gMin" title="Réduire">–</button></div>
+   <div class="gbar"><i style="width:${n/GSTEPS.length*100}%"></i></div>
+   <div class="gstep"><b>${x.t}</b><p>${x.d}</p><div class="row" style="justify-content:space-between"><span class="grew">🎁 ${rewTxt(x.r)}</span>${view!==x.v?`<button class="gold" id="gGo">Y aller →</button>`:'<span class="small mute">C\'est ici !</span>'}</div></div>
+   <div class="gft"><button class="lnk small" id="gHelp">Revoir les règles</button><button class="lnk small" id="gOff">Masquer le guide</button></div>`;
+  if($('gMax'))$('gMax').onclick=()=>{g.min=0;save();guideDraw()};
+  if($('gMin'))$('gMin').onclick=()=>{g.min=1;save();guideDraw()};
+  if($('gGo'))$('gGo').onclick=()=>go(x.v);
+  if($('gHelp'))$('gHelp').onclick=()=>tutorial(0);
+  if($('gOff'))$('gOff').onclick=()=>{g.off=1;save();guideDraw();toast('Guide masqué. Tu peux le relancer avec le bouton ? en bas de page.')};
+  guideCoach()}
+function guideCoach(){const g=guideState(),x=gCur();if(!x||g.off||g.fin||g.min||!st.seen)return;if(document.querySelector('.coachx'))return;
+  {if(view===x.v&&x.sel){const t=document.querySelector('#app '+x.sel.split(',').join(',#app '));if(t)t.classList.add('coachx')}else if(view!==x.v){const nb=document.querySelector(`#nav [data-v=${x.v}]`);if(nb)nb.classList.add('coachx')}}}
+function helpOpen(){const g=guideState();openModal(`<div class="tuto"><div class="tic">❔</div><h2>Comment jouer</h2>
+  <div class="eways" style="width:100%">
+   <button class="eway" id="hR"><span>📖</span><div><b>Les règles en 4 étapes</b><small>Collection, énergie, Arène, Essence</small></div><i>→</i></button>
+   <button class="eway" id="hE"><span>⚡</span><div><b>L'énergie et la limite d'ouverture</b><small>Recharge, maximum, énergie bonus</small></div><i>→</i></button>
+   <button class="eway" id="hG"><span>🎓</span><div><b>${g.fin?'Guide terminé':'Guide du débutant'}</b><small>${g.fin?'Bravo, tout est fait !':`${Object.keys(g.done).length}/${GSTEPS.length} étapes · ${g.off?'masqué : clique pour le réafficher':'affiché en bas à gauche'}`}</small></div>${g.fin?'':'<i>→</i>'}</button>
+  </div><button class="ghost" onclick="closeModal()" style="width:100%">Fermer</button></div>`);
+  $('hR').onclick=()=>tutorial(0);$('hE').onclick=energyModal;$('hG').onclick=()=>{if(g.fin)return;g.off=0;g.min=0;save();closeModal();guideDraw()}}
+
 /* ================= MARCHÉ & ÉCHANGES ================= */
 const MK={tab:'buy',q:'',r:-1,miss:0,list:null,mine:null,trades:null,busy:false};
 const myPseudo=()=>st.pseudo||(USER&&pseudoOf(USER))||'Invocateur';
@@ -1288,7 +1379,7 @@ async function mkLoad(force){
   MK.busy=false;if(view==='marche')mkRender();
 }
 const mkMini=(c,extra='')=>`<div class="mkcard" data-card="${c.id}">${cardHTML(c,{cls:'nozoom'})}${extra}</div>`;
-VIEWS.marche=()=>{
+VIEWS.marche=()=>{if(st.tut&&!st.tut.mk){st.tut.mk=1;save()}
   if(!SB){$('app').innerHTML='<div class="view-head"><div><h1>Le <em>marché</em></h1><p>Le marché n\'est pas disponible ici.</p></div></div>';return}
   if(!USER){$('app').innerHTML=`<div class="view-head"><div><h1>Le <em>marché</em></h1><p>Achète, vends et échange des cartes avec les autres invocateurs. Il faut un compte pour que les échanges soient sûrs et sauvegardés.</p></div></div><button class="gold big" id="mkLog">Se connecter / créer un compte</button>`;$('mkLog').onclick=()=>account();return}
   mkRender();if(!MK.list)mkLoad();
@@ -1586,7 +1677,7 @@ function hideGate(quiet){
   setTimeout(()=>{g.hidden=true;g.classList.remove('out');g.innerHTML='';document.body.classList.remove('gated');clearInterval(showGate.t);afterGate()},700);
 }
 let STARTED=false;
-function afterGate(){if(STARTED)return;STARTED=true;setTimeout(annBar,800);Promise.resolve(USER&&PULL).then(()=>{rerender();checkUnlocks();if(seasonCheck())return;if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
+function afterGate(){if(STARTED)return;STARTED=true;setTimeout(annBar,800);Promise.resolve(USER&&PULL).then(()=>{GREADY=true;rerender();checkUnlocks();if(seasonCheck())return;if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
 if(location.hostname==='localhost')window.__hx={get st(){return st},get BYID(){return BYID},get CARDS(){return CARDS},get REV(){return REV},get MATCH(){return MATCH},get f(){return {maxE,essFor,pityN,maxT,eReg,chB,allObjs,objState,medalsAll,rankLabel,needLP,bdOf}},set MATCH(v){MATCH=v}};
 function startApp(){
   let tries=0;const go2=()=>{if(SB&&!AUTH_READY&&tries++<30){setTimeout(go2,100);return}
@@ -1605,6 +1696,7 @@ function feedback(){
   $('fbc').onclick=()=>{navigator.clipboard.writeText(sum).then(()=>toast('Profil copié !'),()=>{$('fbs').select();toast('Sélectionne et copie le texte')})};
 }
 $('fb').onclick=feedback;
+{const h=document.createElement('button');h.id='helpb';h.className='helpb';h.setAttribute('aria-label','Comment jouer');h.title='Comment jouer';h.textContent='?';h.onclick=helpOpen;document.body.appendChild(h)}
 
 /* ================= CLAVIER & TIMERS ================= */
 document.addEventListener('keydown',e=>{
@@ -1617,14 +1709,7 @@ document.addEventListener('keydown',e=>{
 setInterval(()=>{const e0=st.en,t0=st.tk;regen();if(st.en!==e0||st.tk!==t0){save();if(view==='boosters'&&!($('reveal')&&$('reveal').classList.contains('on')))rerender();else if(view==='arena'&&!MATCH)rerender()}hud();tickEn();tickTk()},1000);
 
 /* ================= DÉMARRAGE ================= */
-function welcome(){
-  openModal(`<div style="display:grid;gap:14px;padding:6px"><h1>Bienvenue sur <em>HexPocket</em></h1>
-  <p>Collectionne les <b>${fmt(CARDS.length)} cartes</b> : chaque skin de chaque champion de League of Legends, rangé par région de Runeterra.</p>
-  <ul style="margin:0;padding-left:20px;display:grid;gap:6px"><li><b>Boosters</b> : 6 cartes, et une Légendaire garantie au moins tous les 10 boosters. La rareté suit le vrai tier du skin dans LoL, de Classique à Transcendant.</li><li><b>Arène</b> : bannis, choisis tes tactiques, déclenche tes Ultimes et grimpe de Fer IV à Challenger.</li><li><b>Partenaires</b> : ouvre 3 boosters pour faire éclore ton premier compagnon.</li><li><b>Missions</b> : chaque palier a les siennes, à terminer pour être promu.</li></ul>
-  <p class="mute small">Cadeau de bienvenue : 300 Essence et 3 énergies bonus. Le son se coupe avec 🔊 en haut.</p><div class="row"><button class="gold big" id="wOk" style="flex:1">C'est parti</button>${SB&&!USER?'<button class="ghost" id="wAcc">Créer un compte</button>':''}</div></div>`);
-  $('wOk').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();setTimeout(flushUnlocks,300)};
-  if($('wAcc'))$('wAcc').onclick=()=>{st.seen=true;st.gift=today();save();closeModal();account()};
-}
+function welcome(){tutorial(1)}
 const STREAK=[{t:'+3 énergie',f:()=>st.bonus+=3},{t:'+250 Essence',f:()=>st.ess+=250},{t:'+5 énergie',f:()=>st.bonus+=5},{t:'+500 Essence',f:()=>st.ess+=500},{t:'+8 énergie',f:()=>st.bonus+=8},{t:'+1 000 Essence',f:()=>st.ess+=1000},{t:'Booster Mythique garanti',f:()=>{st.forceMyth=1;st.bonus+=1},big:1}];
 function dailyGift(){
   const d=today();if(!st.seen||st.gift===d)return false;

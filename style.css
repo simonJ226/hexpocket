@@ -1252,3 +1252,37 @@ body.hasann .achpop:not(.on){transform:translate(-50%,-400%)}
 .card .bdr::after{inset:6px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b2) 70%,transparent),inset 0 0 0 2px #000a}
 .card .bdr::before{content:'';position:absolute;inset:1px;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b2) 55%,transparent)}
 .card.bd .cg{top:10px}.card.bd .pw{top:10px;left:10px}.card.bd .rc{top:10px;right:10px}
+/* ===== V13 : énergie & tutoriel ===== */
+#hEn small{font-size:.72em;opacity:.6;margin-left:1px}#hEn em{font-style:normal;font-size:.72em;color:#c99bff;margin-left:4px;font-weight:800}
+.pill:has(#hEn){cursor:pointer}
+.energy i.bon{background:linear-gradient(180deg,#d6a6ff,#8b4ce0)!important;box-shadow:0 0 8px #a86cff88}
+.enb{font-size:.8em;color:#c99bff;font-weight:800}
+.enhelp{margin-top:6px}
+#open1.empty{background:linear-gradient(180deg,#2a3448,#1a2232)!important;color:#c8d2e2!important;box-shadow:none}
+.enm{display:grid;gap:12px}.enh{display:flex;gap:14px;align-items:center}.enh h2{font-size:30px}
+.bolt.big{width:44px;height:44px}
+.enr{margin:0;font-size:14px}
+.enrules{display:grid;gap:8px}.enrules>div{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff12}.enrules span{font-size:18px;width:24px;flex:none;text-align:center}.enrules p{margin:0;font-size:13.5px;line-height:1.45}
+.bolt.bonus{filter:hue-rotate(250deg) saturate(1.4)}
+.eways{display:grid;gap:6px}
+.eway{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff14;color:inherit;font-weight:400;min-height:0;box-shadow:none}
+.eway:hover{background:#c8aa6e14;border-color:#c8aa6e55}.eway>span{font-size:20px;width:26px;text-align:center}.eway div{flex:1}.eway b{display:block;font-size:14px}.eway small{color:#8a96a8;font-size:12px}.eway i{font-style:normal;color:#c8aa6e}
+.tuto{display:grid;gap:14px;justify-items:center;text-align:center;padding:6px 4px;max-width:520px;margin:0 auto}
+.tuto .tic{font-size:56px;line-height:1;filter:drop-shadow(0 6px 18px #c8aa6e55);animation:pop .5s}
+.tuto h2{font-size:26px}.tuto p{margin:0;line-height:1.55;color:#d8dee8}
+.tdots{display:flex;gap:6px}.tdots i{width:26px;height:4px;border-radius:2px;background:#ffffff22}.tdots i.on{background:#c8aa6e}
+.guide{position:fixed;left:16px;bottom:72px;z-index:40;width:310px;border-radius:16px;border:1px solid #c8aa6e66;background:linear-gradient(180deg,#0f1c33f5,#070e1cf5);backdrop-filter:blur(12px);box-shadow:0 18px 50px #000c,0 0 24px #c8aa6e22;padding:12px 14px;animation:vin .35s ease;font-size:13.5px}
+.guide.min{width:auto;padding:0;border:0;background:none;box-shadow:none}
+.gpill{border-radius:999px;background:linear-gradient(180deg,#f0d58c,#c8aa6e);color:#1a1206;padding:0 16px;box-shadow:0 8px 24px #000a}
+.gh{display:flex;align-items:center;gap:8px}.gh b{flex:1}.gh span{color:#c8aa6e;font-weight:800}
+.gx{min-height:0;width:28px;height:28px;padding:0;border-radius:8px;background:#ffffff12;color:#fff}
+.gbar{height:4px;border-radius:2px;background:#ffffff18;margin:8px 0 10px;overflow:hidden}.gbar i{display:block;height:100%;background:linear-gradient(90deg,#c8aa6e,#f0d58c);transition:width .5s}
+.gstep b{font-size:15px}.gstep p{margin:4px 0 10px;color:#c5cdda;line-height:1.45}
+.grew{font-size:12px;color:#f0d58c;font-weight:700}
+.gstep .gold{min-height:34px;padding:0 14px;font-size:13px}
+.gft{display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff12}
+.helpb{position:fixed;left:16px;bottom:16px;z-index:41;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font:800 20px Cinzel,serif;color:#f0d58c;background:radial-gradient(circle at 40% 30%,#22324f,#0a1222);border:1px solid #c8aa6e88;box-shadow:0 8px 24px #000a}
+.coachx{position:relative;z-index:3;animation:coach 1.6s ease-in-out infinite;border-radius:inherit}
+@keyframes coach{0%,100%{box-shadow:0 0 0 2px #f0d58c,0 0 0 6px #f0d58c33,0 0 24px #f0d58c66}50%{box-shadow:0 0 0 3px #fff3c4,0 0 0 12px #f0d58c11,0 0 40px #f0d58caa}}
+@media(max-width:760px){.guide{left:8px;right:8px;width:auto;bottom:64px}.helpb{left:8px;bottom:10px;width:40px;height:40px;min-height:40px}.guide.min{right:auto}}
+@media(max-width:760px){.guide{padding:10px 12px;font-size:13px}.guide .gstep p,.guide .gft{display:none}.guide .gbar{margin:6px 0}.guide .gstep b{font-size:14px;display:block;margin-bottom:6px}}
