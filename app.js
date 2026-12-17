@@ -1331,7 +1331,7 @@ function guideDraw(){if(!GREADY)return;let el=$('guide');const g=guideState(),x=
   const n=Object.keys(g.done).length;el.classList.toggle('min',!!g.min);
   el.innerHTML=g.min?`<button class="gpill" id="gMax">🎓 Guide ${n}/${GSTEPS.length}</button>`:`<div class="gh"><b>🎓 Guide du débutant</b><span>${n}/${GSTEPS.length}</span><button class="gx" id="gMin" title="Réduire">–</button></div>
    <div class="gbar"><i style="width:${n/GSTEPS.length*100}%"></i></div>
-   <div class="gstep"><b>${x.t}</b><p>${x.d}</p><div class="row" style="justify-content:space-between"><span class="grew">🎁 ${rewTxt(x.r)}</span>${view!==x.v?`<button class="gold" id="gGo">Y aller →</button>`:'<span class="small mute">C\'est ici !</span>'}</div></div>
+   <div class="gstep"><b data-n="🎓 ${n+1}/${GSTEPS.length}">${x.t}</b><p>${x.d}</p><div class="row" style="justify-content:space-between"><span class="grew">🎁 ${rewTxt(x.r)}</span>${view!==x.v?`<button class="gold" id="gGo">Y aller →</button>`:'<span class="small mute">C\'est ici !</span>'}</div></div>
    <div class="gft"><button class="lnk small" id="gHelp">Revoir les règles</button><button class="lnk small" id="gOff">Masquer le guide</button></div>`;
   if($('gMax'))$('gMax').onclick=()=>{g.min=0;save();guideDraw()};
   if($('gMin'))$('gMin').onclick=()=>{g.min=1;save();guideDraw()};
@@ -1346,7 +1346,9 @@ function helpOpen(){const g=guideState();openModal(`<div class="tuto"><div class
    <button class="eway" id="hR"><span>📖</span><div><b>Les règles en 4 étapes</b><small>Collection, énergie, Arène, Essence</small></div><i>→</i></button>
    <button class="eway" id="hE"><span>⚡</span><div><b>L'énergie et la limite d'ouverture</b><small>Recharge, maximum, énergie bonus</small></div><i>→</i></button>
    <button class="eway" id="hG"><span>🎓</span><div><b>${g.fin?'Guide terminé':'Guide du débutant'}</b><small>${g.fin?'Bravo, tout est fait !':`${Object.keys(g.done).length}/${GSTEPS.length} étapes · ${g.off?'masqué : clique pour le réafficher':'affiché en bas à gauche'}`}</small></div>${g.fin?'':'<i>→</i>'}</button>
+   <button class="eway" id="hS"><span>${st.mute?'🔇':'🔊'}</span><div><b>Son : ${st.mute?'coupé':'activé'}</b><small>Clique pour ${st.mute?'réactiver':'couper'} le son</small></div></button>
   </div><button class="ghost" onclick="closeModal()" style="width:100%">Fermer</button></div>`);
+  $('hS').onclick=()=>{st.mute=!st.mute;save();hud();helpOpen()};
   $('hR').onclick=()=>tutorial(0);$('hE').onclick=energyModal;$('hG').onclick=()=>{if(g.fin)return;g.off=0;g.min=0;save();closeModal();guideDraw()}}
 
 /* ================= MARCHÉ & ÉCHANGES ================= */
@@ -1464,7 +1466,7 @@ function annBar(){
   document.body.classList.add('hasann');setTimeout(()=>{const e=$('ann');if(e)document.body.style.setProperty('--annb',Math.round(e.getBoundingClientRect().bottom)+'px')},60);
   if(!el){el=document.createElement('div');el.id='ann';el.className='ann';$('top').after(el)}
   el.classList.toggle('mini',innerWidth<760);
-  el.innerHTML=`<span class="annt">${evLeft(E)}</span><span class="annm">★ <b>Événement ${esc(E.name)}</b><span class="annl"> : 2 cartes de la ligne dans chaque booster événement, et 3 défis à réussir.</span></span><button class="gold" id="annGo">Ouvrir<span class="annl"> des boosters</span> →</button><button class="annx" id="annX" aria-label="Masquer">✕</button>`;
+  el.innerHTML=`<span class="annt">${evLeft(E)}</span><span class="annm">★ <b><span class="annw">Événement </span>${esc(E.name)}</b><span class="annl"> : 2 cartes de la ligne dans chaque booster événement, et 3 défis à réussir.</span></span><button class="gold" id="annGo">Ouvrir<span class="annl"> des boosters</span> →</button><button class="annx" id="annX" aria-label="Masquer">✕</button>`;
   $('annGo').onclick=()=>{st.evOn=1;save();go('boosters')};$('annX').onclick=()=>{st.annX=E.key;save();el.remove();document.body.classList.remove('hasann')};
 }
 setInterval(()=>{const t=document.querySelector('#ann .annt'),E=typeof curEvent==='function'&&curEvent();if(t&&E)t.textContent=evLeft(E)},30e3);
