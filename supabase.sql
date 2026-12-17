@@ -166,3 +166,45 @@ revoke all on function public.market_list(int,int,text), public.market_buy(bigin
   public.trade_propose(text,int,int,text), public.trade_answer(bigint,boolean), public.trade_cancel(bigint), public.trade_collect() from public, anon;
 grant execute on function public.market_list(int,int,text), public.market_buy(bigint,text), public.market_cancel(bigint), public.market_collect(),
   public.trade_propose(text,int,int,text), public.trade_answer(bigint,boolean), public.trade_cancel(bigint), public.trade_collect() to authenticated;
+
+-- ===== V8 : le serveur vérifie que la carte est bien dans ta sauvegarde en ligne =====
+create or replace function public.owns_card(p_uid uuid, p_card int) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select (data->'own'->>(p_card::text))::int from saves where user_id = p_uid), 0) >= 1;
+$$;
+revoke all on function public.owns_card(uuid,int) from public, anon, authenticated;
+
+create or replace function public.market_list(p_card int, p_price int, p_pseudo text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v bigint;
+begin
+  if auth.uid() is null then raise exception 'connexion requise'; end if;
+  if not owns_card(auth.uid(), p_card) then raise exception 'carte non possédée (synchronisation en cours, réessaie)'; end if;
+  if (select count(*) from market where seller = auth.uid() and status = 'open') >= 8 then raise exception 'limite de 8 annonces'; end if;
+  insert into market(seller, seller_pseudo, card, price) values (auth.uid(), left(p_pseudo, 24), p_card, p_price) returning id into v;
+  return v;
+end $$;
+
+create or replace function public.trade_propose(p_to text, p_give int, p_want int, p_pseudo text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare t uuid; tp text; v bigint;
+begin
+  if auth.uid() is null then raise exception 'connexion requise'; end if;
+  if not owns_card(auth.uid(), p_give) then raise exception 'carte non possédée (synchronisation en cours, réessaie)'; end if;
+  select user_id, pseudo into t, tp from saves where lower(pseudo) = lower(trim(p_to));
+  if t is null then raise exception 'joueur introuvable'; end if;
+  if t = auth.uid() then raise exception 'pas avec toi-même'; end if;
+  if (select count(*) from trades where from_uid = auth.uid() and status = 'pending') >= 10 then raise exception 'limite de 10 propositions'; end if;
+  insert into trades(from_uid, from_pseudo, to_uid, to_pseudo, give, want) values (auth.uid(), left(p_pseudo, 24), t, tp, p_give, p_want) returning id into v;
+  return v;
+end $$;
+
+create or replace function public.trade_answer(p_id bigint, p_ok boolean) returns table(give int, want int)
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_ok and not owns_card(auth.uid(), (select t.want from trades t where t.id = p_id and t.to_uid = auth.uid())) then
+    raise exception 'carte non possédée (synchronisation en cours, réessaie)'; end if;
+  return query update trades t set status = case when p_ok then 'accepted' else 'declined' end, done_at = now()
+    where t.id = p_id and t.to_uid = auth.uid() and t.status = 'pending' returning t.give, t.want;
+  if not found then raise exception 'proposition indisponible'; end if;
+end $$;

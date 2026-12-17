@@ -1184,3 +1184,22 @@ footer{border-top:1px solid #ffffff10;margin-top:40px}
 .ann .annm b{white-space:nowrap}
 body.hasann .achpop{top:calc(var(--annb,120px) + 10px)}
 body.hasann .achpop:not(.on){transform:translate(-50%,-400%)}
+.arm{background:linear-gradient(180deg,#ff8a5c,#c8452a)!important;color:#fff!important;animation:pulse 1s infinite}
+/* saisons */
+.season{margin-top:24px}.season h3{font-size:22px;margin:2px 0 6px}
+.stiers{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.stiers span{width:38px;height:38px;opacity:.25;filter:grayscale(1);transition:.3s}.stiers span.on{opacity:1;filter:none}.stiers svg{width:100%;height:100%}
+.seasonend{text-align:center;display:grid;gap:12px;justify-items:center}.seasonend h2{font-size:28px}.seasonend .emb.big{width:120px;height:120px}.seasonend .emb svg{width:100%;height:100%}
+.srew{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.srew span{padding:8px 14px;border-radius:999px;border:1px solid #c8aa6e66;background:#c8aa6e14;font-weight:700}
+/* cloche */
+.bellbtn{position:relative;font-size:16px;padding:0 12px!important}
+.bellbtn b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e8404a;color:#fff;font:700 11px/18px system-ui;display:none;box-shadow:0 0 0 2px #010a13}
+.bellbtn b.on{display:block;animation:pop .4s}
+.bellp{position:fixed;top:64px;right:max(12px,calc(50% - 640px));z-index:180;width:min(360px,calc(100vw - 24px));max-height:70vh;overflow:auto;border-radius:16px;border:1px solid #c8aa6e55;background:linear-gradient(180deg,#0d1a2ef7,#050c18f7);backdrop-filter:blur(14px);box-shadow:0 24px 60px #000c;animation:vin .25s ease}
+.bph{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+.bps{padding:8px 16px 4px;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#c8aa6e}
+.bpi{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:10px 16px;background:none;border:0;border-radius:0;color:inherit;font:inherit;font-size:14px;cursor:pointer;box-shadow:none}
+.bpi:hover{background:#ffffff0d}.bpi>span{font-size:18px;width:24px;text-align:center}.bpi small{display:block;color:#8a96a8;font-size:12px;margin-top:2px}
+.bpi.new{background:#c8aa6e12}.bpi.new>div::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#e8404a;margin-left:6px;vertical-align:middle}
+@media(max-width:760px){.bellp{top:110px}}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.2)}}
+@media(max-width:480px){header .pill,.hud .pill,#hAcct,#hMute,#hBell,#hRank{padding:0 9px!important;gap:5px}#hAcct{font-size:13px}.hud{gap:5px!important}}

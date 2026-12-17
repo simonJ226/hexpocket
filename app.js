@@ -5,15 +5,15 @@ const VER=((document.currentScript&&document.currentScript.src.match(/v=(\d+)/))
 const DD='https://ddragon.leagueoflegends.com/cdn/';
 const CD='https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/';
 const RAR=[
-  {k:'Classique',c:'#a9b4c4',ess:5,craft:40,p:40},
-  {k:'Standard',c:'#c79a62',ess:8,craft:80,p:48},
-  {k:'Rare',c:'#4f86ff',ess:15,craft:150,p:56},
-  {k:'Épique',c:'#3fd0e8',ess:25,craft:250,p:64,gem:'epic'},
-  {k:'Légendaire',c:'#ff4a4a',ess:80,craft:800,p:74,gem:'legendary'},
-  {k:'Mythique',c:'#d04bff',ess:200,craft:2000,p:84,gem:'mythic'},
-  {k:'Ultime',c:'#ff9a2a',ess:500,craft:5000,p:92,gem:'ultimate'},
-  {k:'Exalté',c:'#f5e27a',ess:800,craft:8000,p:96,gem:'exalted'},
-  {k:'Transcendant',c:'#f2dcff',ess:1200,craft:12000,p:99,gem:'transcendent'}
+  {k:'Classique',c:'#a9b4c4',ess:5,craft:40,forge:400,p:40},
+  {k:'Standard',c:'#c79a62',ess:8,craft:80,forge:900,p:48},
+  {k:'Rare',c:'#4f86ff',ess:15,craft:150,forge:2000,p:56},
+  {k:'Épique',c:'#3fd0e8',ess:25,craft:250,forge:4500,p:64,gem:'epic'},
+  {k:'Légendaire',c:'#ff4a4a',ess:80,craft:800,forge:15000,p:74,gem:'legendary'},
+  {k:'Mythique',c:'#d04bff',ess:200,craft:2000,forge:40000,p:84,gem:'mythic'},
+  {k:'Ultime',c:'#ff9a2a',ess:500,craft:5000,forge:100000,p:92,gem:'ultimate'},
+  {k:'Exalté',c:'#f5e27a',ess:800,craft:8000,forge:180000,p:96,gem:'exalted'},
+  {k:'Transcendant',c:'#f2dcff',ess:1200,craft:12000,forge:300000,p:99,gem:'transcendent'}
 ];
 const gemURL=t=>RAR[t].gem?`https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/rarity-gem-icons/${RAR[t].gem}.png`:'';
 const gemHTML=(t,cls='')=>RAR[t].gem?`<img class="gemi ${cls}" src="${gemURL(t)}" alt="">`:t===2?`<i class="gemr ${cls}"></i>`:'';
@@ -44,7 +44,7 @@ const CBT={
  luck:{n:'Chance',ic:'🍀',base:.5,d:v=>`${v} % de chance d'améliorer la rareté de la 6ᵉ carte`,t:['Légendaire garantie tous les 9 boosters (au lieu de 10)','La chance s\'applique aussi à la 5ᵉ carte']},
  arena:{n:'Arène',ic:'⚔',base:2,d:v=>`+${v} % de puissance d'équipe en Arène`,t:['+1 ticket d\'Arène maximum','Tes Ultimes frappent 30 % plus fort']},
  en:{n:'Énergie',ic:'⚡',base:3,d:v=>`Énergie rechargée ${v} % plus vite`,t:['+2 énergie maximum','+3 énergie maximum (en plus)']},
- xp:{n:'Sagesse',ic:'📜',base:5,d:v=>`+${v} % d'XP pour tes compagnons`,t:['Friandises 25 % moins chères','Fabrication à l\'Atelier 20 % moins chère']}
+ xp:{n:'Sagesse',ic:'📜',base:5,d:v=>`+${v} % d'XP pour tes compagnons`,t:['Friandises 25 % moins chères','Fabrication à l\'Atelier 15 % moins chère']}
 };
 const STARC=[0,3,9],STARE=[0,2000,8000],CAP=[10,20,30];
 const EGG={r:{n:'Œuf de Runeterra',cost:1200,w:[60,30,10],c:'#5fd0ff'},g:{n:'Œuf doré',cost:4000,w:[0,65,35],c:'#f0d58c'}};
@@ -68,7 +68,7 @@ const tReg=()=>TREG;
 const maxT=()=>MAXT+(perk('arena',1)?1:0);
 const pityN=()=>perk('luck',1)?9:PITY;
 const essFor=(c,isNew)=>Math.round(RAR[c.t].ess*(1+chB('ess')/100+(perk('ess',2)?.1:0))*(!isNew&&perk('ess',1)?1.5:1));
-const craftCost=c=>Math.round(RAR[c.t].craft*(perk('xp',2)?.8:1));
+const craftCost=c=>Math.round(RAR[c.t].forge*(perk('xp',2)?.85:1)/10)*10;
 const treatCost=()=>{const s=chState(),d=today();const n=s.tr.d===d?s.tr.n:0;return Math.round((300+n*150)*(perk('xp',1)?.75:1))};
 function addXP(n,k){k=k||chA();if(!k)return;const o=chOwn(k);if(!o)return;const before=chLevel(k).l,sb=CHK[k].s.map((_,i)=>skinOk(k,i));o.xp+=Math.round(n*(1+(k===chA()?chB('xp'):0)/100));const after=chLevel(k).l;
   if(after>before){const ni=CHK[k].s.findIndex((_,i)=>!sb[i]&&skinOk(k,i));toast(`${CHK[k].n} passe niveau ${after} !${ni>0?` Skin « ${CHK[k].s[ni][0]} » débloqué.`:''}`);sfx('level')}}
@@ -297,7 +297,7 @@ function showCard(id){
     <div class="row" style="margin-top:14px">${n?`<span class="pill">×${n} possédée${n>1?'s':''}</span><button class="ghost" id="vit">${(st.vitrine||[]).includes(c.id)?'★ Retirer de la vitrine':'☆ Mettre en vitrine'}</button><button class="ghost" id="dis" ${n<2?'disabled':''}>Désenchanter un doublon (+${R.ess*2})</button>${SB?`<button class="ghost" id="sell">🏷 Vendre au marché</button><button class="ghost" id="trade">⇄ Proposer un échange</button>`:''}`:`<button class="gold big" id="craft" ${st.ess<craftCost(c)?'disabled':''}>Fabriquer · <span class="ess"></span> ${fmt(craftCost(c))}</button><span class="small mute">Tu as ${fmt(st.ess)}</span>`}</div>
   </div></div>`,1);
   tilt($('mbox').querySelector('.card'));
-  if($('craft'))$('craft').onclick=()=>{const cc=craftCost(c);if(st.ess<cc)return;st.ess-=cc;st.own[c.id]=1;markGot(c.id);st.stats.craft++;bump('craft');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;save();sfx(rs(c.t));const b=$('mbox').querySelector('.card').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,R.c,50,200);if(c.t>=5)confetti(R.c,60);toast(`${c.name} fabriquée !`);showCard(id);rerender()};
+  if($('craft'))$('craft').onclick=e=>{const cc=craftCost(c);if(st.ess<cc)return;const bt=e.currentTarget;if(cc>=4500&&!bt.dataset.ok){bt.dataset.ok=1;bt.classList.add('arm');bt.innerHTML=`Confirmer · −${fmt(cc)} Essence ?`;setTimeout(()=>{if(bt.isConnected){delete bt.dataset.ok;bt.classList.remove('arm');bt.innerHTML=`Fabriquer · <span class="ess"></span> ${fmt(cc)}`}},4000);return}st.ess-=cc;st.own[c.id]=1;markGot(c.id);st.stats.craft++;bump('craft');if(c.t>=4)st.stats.leg++;if(c.t>=5)st.stats.myth++;save();sfx(rs(c.t));const b=$('mbox').querySelector('.card').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,R.c,50,200);if(c.t>=5)confetti(R.c,60);toast(`${c.name} fabriquée !`);showCard(id);rerender()};
   if($('sell'))$('sell').onclick=()=>sellDialog(c);if($('trade'))$('trade').onclick=()=>{if(!BOARD&&SB)SB.rpc('classement').then(r=>{BOARD=r.data||[]}).finally(()=>tradeDialog(c));else tradeDialog(c)};
   if($('dis'))$('dis').onclick=()=>{if(owned(c)<2)return;st.own[c.id]--;st.ess+=R.ess*2;save();showCard(id);rerender()};
   if($('vit'))$('vit').onclick=()=>{st.vitrine=st.vitrine||[];const i=st.vitrine.indexOf(c.id);if(i>=0)st.vitrine.splice(i,1);else{st.vitrine.unshift(c.id);st.vitrine=st.vitrine.slice(0,3)}save();sfx('click');toast(i>=0?'Retirée de ta vitrine':'Ajoutée à ta vitrine (visible dans le classement)');showCard(id);rerender()};
@@ -315,6 +315,7 @@ function hud(){
   $('pDot').classList.toggle('on',pqReady());
   if($('cDot'))$('cDot').classList.toggle('on',msReady()||objReady());
   $('hMute').textContent=st.mute?'🔇':'🔊';
+  bellDot();
   $('hMute').setAttribute('aria-label',st.mute?'Activer le son':'Couper le son');
 }
 let view='boosters';const VIEWS={};
@@ -323,6 +324,7 @@ function rerender(){VIEWS[view]();hud()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){sfx('click');go(b.dataset.v)}});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 $('hMute').onclick=()=>{st.mute=!st.mute;save();hud();sfx('click')};
+$('hBell').onclick=()=>{sfx('click');bellOpen()};
 
 /* ================= BOOSTERS ================= */
 function packHTML(ri,id){
@@ -822,7 +824,7 @@ VIEWS.arena=()=>{
       ${need<Infinity?`<div class="bar" style="width:100%"><i style="width:${Math.min(100,st.rank.lp/need*100)}%"></i></div><p class="small"><b>${st.rank.lp}</b> / ${need} LP${st.rank.streak>1?` · 🔥 ${st.rank.streak} victoires d'affilée`:''}</p>`:`<p class="small"><b>${st.rank.lp}</b> LP</p>`}
       ${blocked?`<p class="pinned small">Promotion bloquée : termine les <a href="#missions" style="color:var(--gold2)">missions ${esc(TIERS[ti].n)}</a>.</p>`:''}
       <div class="ladder">${Array.from({length:31},(_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>
-      <p class="small mute">Meilleur rang : ${rankLabel(st.rank.peak)} · ${st.stats.wins} V / ${st.stats.games-st.stats.wins} D</p>
+      <p class="small mute">Meilleur rang (à vie) : ${rankLabel(st.rank.peak)} · ${st.stats.wins} V / ${st.stats.games-st.stats.wins} D</p>
       <div class="row" style="justify-content:center"><span class="pill"><span class="ticket"></span>${st.tk}/${maxT()} tickets</span><span class="small mute" id="tkNext"></span></div>
       <details class="small" style="text-align:left;width:100%"><summary class="mute" style="cursor:pointer">Règles du match</summary><ul class="rules">
         <li>Chaque voie a une tour (100 PV). Les dégâts au-delà passent sur le Nexus (100 PV).</li>
@@ -840,6 +842,7 @@ VIEWS.arena=()=>{
       <button class="gold big" id="play" style="width:100%" ${!full||st.tk<1?'disabled':''}>${!full?'Complète ton équipe':st.tk<1?'Plus de tickets':'Trouver une partie classée'}</button>
     </div>
   </section>
+  ${seasonHTML()}
   ${SB?`<section class="panel" style="margin-top:24px" id="board"><div class="row" style="justify-content:space-between"><h2>Classement</h2><div class="tabs2" id="btabs"><button aria-pressed="${BT==='rang'}" data-bt="rang">Arène</button><button aria-pressed="${BT==='cartes'}" data-bt="cartes">Collection</button></div></div><p class="small mute" style="margin:4px 0 10px">Clique sur un joueur pour voir sa vitrine et défier son équipe en duel amical.</p><div id="blist" class="blist"><p class="mute small">Chargement…</p></div>${USER?'':`<p class="small mute" style="margin-top:10px">Crée un compte pour apparaître dans le classement.</p>`}</section>`:''}`;
   if(SB)board();
   $('auto').onclick=()=>{autoTeam();sfx('click');rerender()};
@@ -996,6 +999,7 @@ function finishMatch(win){
     while(st.rank.lp>=needLP(st.rank.s)){const s=st.rank.s,leaving=s>=28||s%4===3;
       if(leaving&&!tierDone(tierOf(s))){st.rank.lp=needLP(s);msg=`Promotion bloquée : termine les missions ${TIERS[tierOf(s)].n} !`;break}
       st.rank.lp-=needLP(s);st.rank.s++;up=true}
+    seasonTrack();if(st.season)st.season.w=(st.season.w||0)+1;
   }else{st.rank.streak=0;lp=-(13+Math.floor(rnd(0,7)));st.rank.lp=Math.max(0,st.rank.lp+lp);addXP(8)}
   if(st.rank.s>st.rank.peak){for(let s=st.rank.peak+1;s<=st.rank.s;s++){const ti=tierOf(s),nt=tierOf(s-1)!==ti;st.ess+=nt?400*(ti+1):100*(ti+1);if(nt){st.bonus+=5;chState().eggs++}}st.rank.peak=st.rank.s}
   save();
@@ -1172,19 +1176,77 @@ VIEWS.missions=()=>{
 };
 
 
+
+/* ================= SAISONS CLASSÉES ================= */
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const seasonKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const seasonName=k=>{const [y,m]=k.split('-');return `Saison ${MOIS[+m-1]} ${y}`};
+const seasonEnd=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1)};
+function seasonLeft(){const ms=seasonEnd()-Date.now(),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?`${d} j ${h} h`:`${h} h ${Math.floor(ms%36e5/6e4)} min`}
+const SREW=ti=>({ess:[300,600,1000,1600,2500,3800,5500,8000,11000,15000][ti],en:Math.min(10,2+ti),egg:ti>=3?(ti>=6?2:1):0});
+function seasonTrack(){if(!st.season)st.season={k:seasonKey(),best:st.rank.s};if(st.rank.s>st.season.best)st.season.best=st.rank.s}
+function seasonCheck(){
+  const k=seasonKey();
+  if(!st.season){st.season={k,best:st.rank.s};save();return false}
+  if(st.season.k===k)return false;
+  const old=st.season,ti=tierOf(old.best),r=SREW(ti);
+  st.seasons=(st.seasons||[]).concat([{k:old.k,best:old.best,wins:old.w||0}]).slice(-24);
+  st.ess+=r.ess;st.bonus+=r.en;if(r.egg){const c=chState();c.eggs=(c.eggs||0)+r.egg}
+  const from=st.rank.s;st.rank.s=Math.max(0,st.rank.s-6);st.rank.lp=0;st.rank.streak=0;
+  st.season={k,best:st.rank.s,w:0};notify(`${seasonName(old.k)} terminée : ${rankLabel(old.best)}, +${fmt(r.ess)} Essence.`,'🏆','arena');save();hud();
+  openModal(`<div class="seasonend"><div class="small mute" style="letter-spacing:.2em;text-transform:uppercase">Fin de saison</div><h2>${esc(seasonName(old.k))}</h2>
+   <div class="emb big">${emblem(ti)}</div><p>Meilleur rang atteint : <b>${rankLabel(old.best)}</b></p>
+   <div class="srew"><span>💎 +${fmt(r.ess)} Essence</span><span>⚡ +${r.en} énergie</span>${r.egg?`<span>🥚 +${r.egg} œuf${r.egg>1?'s':''}</span>`:''}</div>
+   <p class="small mute">Nouvelle saison : ${esc(seasonName(k))}. Ton rang redescend d'un palier et demi (${rankLabel(from)} → ${rankLabel(st.rank.s)}), mais tes missions déjà faites restent acquises. Fais mieux ce mois-ci !</p>
+   <button class="gold" id="seasOk">C'est parti</button></div>`);
+  $('seasOk').onclick=()=>{closeModal();setTimeout(()=>{if(!dailyGift())flushUnlocks()},300)};sfx('r4');confetti(TIERS[ti].b,60);return true
+}
+function seasonHTML(){const S=st.season||{k:seasonKey(),best:st.rank.s},ti=tierOf(S.best),r=SREW(ti),H=(st.seasons||[]).slice(-6).reverse();
+  return `<div class="panel season"><div class="row" style="justify-content:space-between"><div><div class="small mute" style="letter-spacing:.15em;text-transform:uppercase">Classé</div><h3>${esc(seasonName(S.k))}</h3></div><span class="pill">⏳ ${seasonLeft()}</span></div>
+   <p class="small">Meilleur rang cette saison : <b>${rankLabel(S.best)}</b>. Récompense de fin de saison actuelle : <b>${fmt(r.ess)}</b> Essence · ${r.en} énergie${r.egg?` · ${r.egg} œuf${r.egg>1?'s':''}`:''}.</p>
+   <div class="stiers">${TIERS.map((T,t)=>`<span class="${t<=ti?'on':''}" title="${T.n} : ${fmt(SREW(t).ess)} Essence">${emblem(t)}</span>`).join('')}</div>
+   ${H.length?`<div class="small mute" style="margin-top:8px">Saisons passées : ${H.map(h=>`${esc(seasonName(h.k).replace('Saison ',''))} · <b>${rankLabel(h.best)}</b>`).join(' — ')}</div>`:''}
+   <p class="small mute">Le 1er du mois, ton rang redescend d'un palier et demi et tu touches la récompense de ton meilleur rang.</p></div>`}
+
+
+/* ================= NOTIFICATIONS ================= */
+function notify(txt,ic='🔔',v=''){st.notif=(st.notif||[]).concat([{ts:Date.now(),txt,ic,v}]).slice(-20);save();bellDot()}
+function liveNotifs(){const L=[];
+  if(st.en>=maxE())L.push({ic:'⚡',txt:'Ton énergie est pleine : ouvre des boosters pour ne rien perdre.',v:'boosters'});
+  const u=unclaimed();if(u)L.push({ic:'📜',txt:`${u} mission${u>1?'s':''} de rang à réclamer.`,v:'missions'});
+  const d=dailyState(),dq=d.ids.filter(id=>{const q=DAILY.find(x=>x.id===id);return (d.prog[q.k]||0)>=q.n&&!d.claimed[id]}).length;if(dq)L.push({ic:'☀',txt:`${dq} quête${dq>1?'s':''} du jour à réclamer.`,v:'missions'});
+  if(d.ids.every(id=>d.claimed[id])&&!d.chest)L.push({ic:'🎁',txt:'Ton coffre du jour est prêt.',v:'missions'});
+  const o=allObjs().filter(x=>objState(x)==='ready').length;if(o)L.push({ic:'🏅',txt:`${o} objectif${o>1?'s':''} de collection à réclamer.`,v:'collection'});
+  const c=chState();if(c.eggs>0)L.push({ic:'🥚',txt:`${c.eggs} œuf${c.eggs>1?'s':''} à faire éclore.`,v:'partenaire'});
+  const q=cqCur();if(q&&q.ok)L.push({ic:'⭐',txt:'Quête de compagnon terminée.',v:'partenaire'});
+  if(Object.keys(c.own).some(canStar))L.push({ic:'✨',txt:'Un compagnon peut évoluer.',v:'partenaire'});
+  return L}
+function bellDot(){const b=$('bDot');if(!b)return;const n=liveNotifs().length+(st.notif||[]).filter(x=>x.ts>(st.notifSeen||0)).length;b.textContent=n>9?'9+':n||'';b.classList.toggle('on',n>0)}
+function ago(ts){const m=Math.round((Date.now()-ts)/6e4);return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
+function bellOpen(){let el=$('bellp');if(el){el.remove();return}
+  const L=liveNotifs(),H=(st.notif||[]).slice().reverse(),seen=st.notifSeen||0;
+  el=document.createElement('div');el.id='bellp';el.className='bellp';
+  el.innerHTML=`<div class="bph"><b>Notifications</b>${H.length?'<button class="lnk small" id="bClr">Tout effacer</button>':''}</div>
+   ${L.length?`<div class="bps">À faire</div>${L.map(x=>`<button class="bpi" data-v="${x.v}"><span>${x.ic}</span><div>${esc(x.txt)}</div></button>`).join('')}`:''}
+   ${H.length?`<div class="bps">Récemment</div>${H.map(x=>`<button class="bpi ${x.ts>seen?'new':''}" data-v="${x.v||''}"><span>${x.ic}</span><div>${esc(x.txt)}<small>${ago(x.ts)}</small></div></button>`).join('')}`:''}
+   ${!L.length&&!H.length?'<p class="small mute" style="padding:14px">Rien de neuf. Tout est à jour !</p>':''}`;
+  document.body.appendChild(el);st.notifSeen=Date.now();save();bellDot();
+  el.onclick=e=>{if(e.target.id==='bClr'){st.notif=[];save();el.remove();bellOpen();return}const b=e.target.closest('.bpi');if(b){el.remove();if(b.dataset.v)go(b.dataset.v)}};
+  setTimeout(()=>document.addEventListener('pointerdown',function f(e){if(!el.contains(e.target)&&e.target.closest('#hBell')==null){el.remove();document.removeEventListener('pointerdown',f)}}),0)}
+
 /* ================= MARCHÉ & ÉCHANGES ================= */
 const MK={tab:'buy',q:'',r:-1,miss:0,list:null,mine:null,trades:null,busy:false};
 const myPseudo=()=>st.pseudo||(USER&&pseudoOf(USER))||'Invocateur';
-const priceHint=c=>Math.max(10,Math.round(RAR[c.t].craft*.6/10)*10);
-const errMsg=e=>{const m=(e&&e.message)||String(e);return /indisponible|introuvable|limite|connexion|toi-même/.test(m)?m.replace(/^.*?:\s*/,''):'Le serveur ne répond pas, réessaie.'};
+const priceHint=c=>Math.max(50,Math.round(RAR[c.t].forge*.3/50)*50);
+const errMsg=e=>{const m=(e&&e.message)||String(e);return /indisponible|introuvable|limite|connexion|toi-même|possédée|synchronis/.test(m)?m.replace(/^.*?:\s*/,''):'Le serveur ne répond pas, réessaie.'};
 function ownDec(id){st.own[id]=(st.own[id]||0)-1;if(st.own[id]<=0){delete st.own[id];st.team=st.team.map(x=>x===id?0:x);st.vitrine=(st.vitrine||[]).filter(x=>x!==id)}}
 function ownInc(id){if(!BYID[id])return;const isNew=!owned(BYID[id]);st.own[id]=(st.own[id]||0)+1;markGot(id);if(isNew){st.stats.news++;bump('new')}}
 let MKT=null;
 async function mkCollect(){
   if(!SB||!USER)return;
   try{
-    const a=await SB.rpc('market_collect');if(!a.error)for(const r of a.data||[]){st.ess+=r.price;st.stats.sold=(st.stats.sold||0)+1;toast(`${r.buyer_pseudo||'Un joueur'} a acheté ${BYID[r.card]?BYID[r.card].name:'ta carte'} : +${fmt(r.price)} Essence`)}
-    const b=await SB.rpc('trade_collect');if(!b.error)for(const r of b.data||[]){const g=BYID[r.give],w=BYID[r.want];if(r.status==='accepted'){ownInc(r.want);st.stats.trades=(st.stats.trades||0)+1;toast(`Échange accepté par ${r.to_pseudo} : tu reçois ${w?w.name:'une carte'} !`);sfx('r3')}else{ownInc(r.give);toast(`${r.to_pseudo} a refusé ton échange : ${g?g.name:'ta carte'} te revient.`)}}
+    const a=await SB.rpc('market_collect');if(!a.error)for(const r of a.data||[]){st.ess+=r.price;st.stats.sold=(st.stats.sold||0)+1;{const t=`${r.buyer_pseudo||'Un joueur'} a acheté ${BYID[r.card]?BYID[r.card].name:'ta carte'} : +${fmt(r.price)} Essence`;toast(t);notify(t,'🏷','marche')}}
+    const b=await SB.rpc('trade_collect');if(!b.error)for(const r of b.data||[]){const g=BYID[r.give],w=BYID[r.want];if(r.status==='accepted'){ownInc(r.want);st.stats.trades=(st.stats.trades||0)+1;{const t=`Échange accepté par ${r.to_pseudo} : tu reçois ${w?w.name:'une carte'} !`;toast(t);notify(t,'⇄','collection')};sfx('r3')}else{ownInc(r.give);{const t=`${r.to_pseudo} a refusé ton échange : ${g?g.name:'ta carte'} te revient.`;toast(t);notify(t,'⇄','marche')}}}
     if((a.data||[]).length||(b.data||[]).length){save();hud();if(view==='marche')mkLoad(true)}
     const t=await SB.from('trades').select('id').eq('to_uid',USER.id).eq('status','pending');MK.inc=(t.data||[]).length;const d=$('kDot');if(d)d.classList.toggle('on',MK.inc>0);
   }catch(e){}
@@ -1238,7 +1300,7 @@ function mkRender(){
     if(ca){ca.disabled=true;const {data,error}=await SB.rpc('market_cancel',{p_id:+ca.dataset.cancel});if(error){toast(errMsg(error));mkLoad(true);return}ownInc(data);save();toast('Annonce retirée, la carte revient dans ta collection.');mkLoad(true);return}
     if(ac){const t=MK.trades.find(x=>x.id==ac.dataset.acc);if(!t)return;if(!owned(BYID[t.want])){toast(`Tu n'as plus ${BYID[t.want].name}.`);return}
       if(owned(BYID[t.want])===1&&!ac.dataset.sure){ac.dataset.sure=1;ac.textContent='Confirmer (dernier exemplaire)';return}
-      ac.disabled=true;const {error}=await SB.rpc('trade_answer',{p_id:t.id,p_ok:true});if(error){toast(errMsg(error));mkLoad(true);return}
+      ac.disabled=true;await pushCloud().catch(()=>{});const {error}=await SB.rpc('trade_answer',{p_id:t.id,p_ok:true});if(error){toast(errMsg(error));mkLoad(true);return}
       ownDec(t.want);ownInc(t.give);st.stats.trades=(st.stats.trades||0)+1;save();sfx(rs(BYID[t.give].t));confetti(RAR[BYID[t.give].t].c,50);toast(`Échange réussi : tu reçois ${BYID[t.give].name} !`);mkLoad(true);mkCollect();return}
     if(de){de.disabled=true;const {error}=await SB.rpc('trade_answer',{p_id:+de.dataset.dec,p_ok:false});if(error)toast(errMsg(error));else toast('Proposition refusée.');mkLoad(true);mkCollect();return}
     if(tc){tc.disabled=true;const {data,error}=await SB.rpc('trade_cancel',{p_id:+tc.dataset.tcan});if(error){toast(errMsg(error));mkLoad(true);return}ownInc(data);save();toast('Proposition annulée, ta carte te revient.');mkLoad(true);return}
@@ -1254,11 +1316,11 @@ function sellDialog(c){
   if(!SB||!USER){toast('Connecte-toi pour vendre au marché.');account();return}
   const n=owned(c),hint=priceHint(c);
   openModal(`<div class="mkdlg"><h2>Vendre au marché</h2><div class="mkdrow">${mkMini(c)}<div><p><b>${esc(c.name)}</b> · ${RAR[c.t].k}</p><p class="small mute">Tu en possèdes ${n}. ${n===1?'<b style="color:var(--red)">C\'est ton seul exemplaire</b> : il quittera ta collection.':'Un exemplaire sera mis en vente.'}</p>
-   <label class="small">Prix en Essence bleue<input id="mkpr" type="number" min="10" max="1000000" step="10" value="${hint}"></label><p class="small mute">Prix conseillé : ${fmt(hint)} (fabrication : ${fmt(RAR[c.t].craft)}). Tu reçois l'Essence dès qu'un joueur achète, même si tu es hors ligne. Tu peux retirer l'annonce tant qu'elle n'est pas vendue.</p>
+   <label class="small">Prix en Essence bleue<input id="mkpr" type="number" min="10" max="1000000" step="10" value="${hint}"></label><p class="small mute">Prix conseillé : ${fmt(hint)} (fabrication : ${fmt(craftCost(c))}). Tu reçois l'Essence dès qu'un joueur achète, même si tu es hors ligne. Tu peux retirer l'annonce tant qu'elle n'est pas vendue.</p>
    <div class="row"><button class="gold" id="mkgo">Mettre en vente</button><button class="ghost" id="mkno">Annuler</button></div><p class="small" id="mkerr" style="color:var(--red)"></p></div></div></div>`);
   $('mkno').onclick=()=>showCard(c.id);
   $('mkgo').onclick=async()=>{const p=Math.round(+$('mkpr').value);if(!(p>=10&&p<=1e6)){$('mkerr').textContent='Prix entre 10 et 1 000 000.';return}if(!owned(c))return;$('mkgo').disabled=true;
-    const {error}=await SB.rpc('market_list',{p_card:c.id,p_price:p,p_pseudo:myPseudo()});if(error){$('mkerr').textContent=errMsg(error);$('mkgo').disabled=false;return}
+    await pushCloud().catch(()=>{});const {error}=await SB.rpc('market_list',{p_card:c.id,p_price:p,p_pseudo:myPseudo()});if(error){$('mkerr').textContent=errMsg(error);$('mkgo').disabled=false;return}
     ownDec(c.id);save();closeModal();rerender();sfx('r2');toast(`${c.name} est en vente pour ${fmt(p)} Essence.`);MK.mine=null;mkLoad(true)};
 }
 function tradeDialog(c){
@@ -1274,7 +1336,7 @@ function tradeDialog(c){
   $('trq').oninput=e=>{const q=e.target.value.trim().toLowerCase();const r=q.length<2?[]:CARDS.filter(x=>x.id!==c.id&&(x.name.toLowerCase().includes(q)||champ(x).name.toLowerCase().includes(q))).slice(0,8);$('trres').innerHTML=r.map(x=>`<button class="tropt" data-w="${x.id}"><img src="${square(champ(x).dd)}" alt="">${esc(x.name)} <small style="color:${RAR[x.t].c}">${RAR[x.t].k}</small></button>`).join('')};
   $('trres').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;want=BYID[+b.dataset.w];$('trpick').innerHTML=`En échange de : <b style="color:${RAR[want.t].c}">${esc(want.name)}</b> (${RAR[want.t].k})`;$('trres').innerHTML='';$('trgo').disabled=false};
   $('trgo').onclick=async()=>{const to=$('trto').value.trim();if(!to){$('trerr').textContent='Indique le pseudo du joueur.';return}if(!want||!owned(c))return;$('trgo').disabled=true;
-    const {error}=await SB.rpc('trade_propose',{p_to:to,p_give:c.id,p_want:want.id,p_pseudo:myPseudo()});if(error){$('trerr').textContent=errMsg(error);$('trgo').disabled=false;return}
+    await pushCloud().catch(()=>{});const {error}=await SB.rpc('trade_propose',{p_to:to,p_give:c.id,p_want:want.id,p_pseudo:myPseudo()});if(error){$('trerr').textContent=errMsg(error);$('trgo').disabled=false;return}
     ownDec(c.id);save();closeModal();rerender();sfx('r2');toast(`Proposition envoyée à ${to}. Ta carte est réservée en attendant sa réponse.`);MK.trades=null;mkLoad(true)};
 }
 
@@ -1500,7 +1562,7 @@ function hideGate(quiet){
   setTimeout(()=>{g.hidden=true;g.classList.remove('out');g.innerHTML='';document.body.classList.remove('gated');clearInterval(showGate.t);afterGate()},700);
 }
 let STARTED=false;
-function afterGate(){if(STARTED)return;STARTED=true;setTimeout(annBar,800);Promise.resolve(USER&&PULL).then(()=>{rerender();checkUnlocks();if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
+function afterGate(){if(STARTED)return;STARTED=true;setTimeout(annBar,800);Promise.resolve(USER&&PULL).then(()=>{rerender();checkUnlocks();if(seasonCheck())return;if(!st.seen)welcome();else if(!dailyGift())setTimeout(flushUnlocks,500)})}
 if(location.hostname==='localhost')window.__hx={get st(){return st},get BYID(){return BYID},get CARDS(){return CARDS},get REV(){return REV},get MATCH(){return MATCH},get f(){return {maxE,essFor,pityN,maxT,eReg,chB,allObjs,objState,medalsAll}}};
 function startApp(){
   let tries=0;const go2=()=>{if(SB&&!AUTH_READY&&tries++<30){setTimeout(go2,100);return}
